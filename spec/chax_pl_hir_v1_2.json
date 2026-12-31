@@ -1,0 +1,66 @@
+{
+  "schema_version": "chax.pl.hir.v1.2.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.1.draft1",
+  "purpose": "per-node read-capability grants and runtime authority attenuation",
+  "required_capabilities": {
+    "derivation": "decode verified CXP1 and collect every CAP_CALL(namespace,action) across all functions",
+    "registry_rule": "every required capability must exist in the canonical registry and have effect=read",
+    "determinism": "sorted unique capability pairs"
+  },
+  "node_grants": {
+    "shape": "node_id -> set<(namespace,action)>",
+    "preflight": [
+      "every node must have an explicit grant entry",
+      "grant keys must refer to envelope nodes only",
+      "required(node) subset_of grant(node)",
+      "grant(node) subset_of canonical registry read capabilities",
+      "pure node with empty required set must have exactly empty grant"
+    ]
+  },
+  "runtime_enforcement": [
+    "active node context selects its grant",
+    "every CAP_CALL is checked against the active node grant again",
+    "ungranted or non-read CAP_CALL fails before delegate adapter dispatch",
+    "cancellation and correlation semantics from v1.1 remain unchanged"
+  ],
+  "identity": [
+    "grants are execution authority, not program semantics",
+    "grants do not participate in PlanID, invocation schema, dataflow identity or cancellation identity"
+  ],
+  "deferred": [
+    "side-effect capabilities",
+    "confirmation policy",
+    "nonce/replay protection",
+    "authentication"
+  ],
+  "promotion_rule": "preserve 268 prior tests + deterministic required-set derivation + whole-envelope fail-closed grant preflight + runtime bypass rejection + cancellation compatibility + overhead benchmark + isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "286/286 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "naive_grant_overhead_percent": 617.29,
+      "cached_v1_1_median_ns": 606800,
+      "cached_v1_2_median_ns": 581400,
+      "cached_sample_delta_percent": -4.19,
+      "interpretation": "no measurable grant overhead after PlanID+registry-fingerprint requirement cache"
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.grants",
+      "battery_before_after": 97,
+      "valid": "source 97 -> node a 98 -> pure node b 100; Action16 calls=1",
+      "insufficient_grant": "PASS; zero additional calls",
+      "pure_overgrant": "PASS; zero additional calls",
+      "runtime_bypass": "PASS; rejected before delegate dispatch",
+      "cancel_before_first": "PASS; zero additional calls",
+      "summary": "5/5 PASS",
+      "tight_launch_ms": 200,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    },
+    "commits": {
+      "implementation": "887f16f",
+      "lifecycle_regression_test": "2d1fb98",
+      "lifecycle_fix": "9b491aa"
+    }
+  }
+}

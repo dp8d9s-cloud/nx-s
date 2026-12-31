@@ -1,0 +1,14 @@
+{
+  "extension": "chax_pl_isa_v2_5_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_4_extension",
+  "new_opcodes": {
+    "0x18": {
+      "name": "I64_MOD",
+      "operands": ["reg", "reg", "reg"],
+      "semantics": "dst = lhs - trunc_div(lhs, rhs) * rhs (truncating modulo, sign follows lhs, matching I64_DIV and C %). rhs == 0 traps.",
+      "nx_s_item": "mod",
+      "rationale": "Games, hashing and base-N state encodings synthesize modulo constantly (dup/div/mul/sub = 4 items and 4 chances to err). One opcode removes a whole class of generation mistakes."
+    }
+  }
+}

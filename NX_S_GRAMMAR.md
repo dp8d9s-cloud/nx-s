@@ -1,0 +1,134 @@
+# NX-S 文法・仕様（統合版、v2.3時点）
+
+CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界）が担う。
+この文書が NX-S の現在の正本仕様（復活作業場ローカル）。
+
+## 全体形
+`s1 <item> <item> ... #<chk>`
+- chk = `#` より前の文字列（末尾スペースを除く）の全バイト合計 mod 1296 を base36 2文字で書いたもの
+- アイテムは半角スペース区切り。文字列リテラル `"..."` の中だけスペース可（`"` 自体は含められない）
+
+## 値の型
+- INT（u64/i64）
+- TOKEN：識別子専用（`^[-A-Za-z0-9._:+]{1,48}$`）。キー・ID・capability引数はこれ
+- TEXT（v2.2）：任意の文字列。文書・HTML・ユーザー入力はこれ。トークン用の場所へ暗黙に流れない（混同はトラップ）
+- RESULT：capability の結果オブジェクト
+- LIST / MAP（v2.1）：VMローカル専用。capability の引数には渡せない
+
+## アイテム一覧
+| 記法 | 意味 | スタック |
+|---|---|---|
+| `123` | 整数リテラルを push | +1 |
+| `"..."` | TEXT リテラルを push（パッケージ形式でのみ可） | +1 |
+| `^<i>` | 定数プール i 番を push（TOKEN等） | +1 |
+| `+ - * /` | 算術（a op b） | -1 |
+| `eq lt` | 整数比較 → 1/0 | -1 |
+| `teq` | TOKEN 等価 | -1 |
+| `xeq` | TEXT 等価 | -1 |
+| `t2u` | TOKEN（10進文字列）→ 整数 | 0 |
+| `dup drp swp` | 複製／破棄／交換 | +1/-1/0 |
+| `<n` / `>n` | 名前付きレジスタ n（0〜15）の読み／書き | +1/-1 |
+| `j<t>` | アイテム t へ跳ぶ | 0 |
+| `?<t>` | 条件を pop し、非0なら t へ | -1 |
+| `cap<n>` | capability 呼出（ns, act, 引数n個の順に push 済みのものを使う。ns/act はリテラル必須） | -n-1 |
+| `ver` | 結果を検証（pop しない） | 0 |
+| `rc cf` | 結果 → 結果コード／確信度に置換 | 0 |
+| `dg` | 結果とキー（リテラルで push した定数ID）→ delta 値 | -1 |
+| `val` | 結果 → その値に置換（v2.2） | 0 |
+| `chk` | チェックポイント | 0 |
+| `trp<c>` | コード c でトラップ | 0 |
+| `ret` | top を返して終了 | -1 |
+| `lst` / `psh` | リスト作成／末尾追加 | +1/-1 |
+| `get` / `len` | リスト取得／長さ | -1/0 |
+| `map` / `set` | マップ作成／代入 | +1/-2 |
+| `mget` / `has` | マップ取得／有無 | -1/-1 |
+| `cat` / `join` | TEXT 連結／リスト結合 | -1/-1 |
+| `str` | 整数 → 10進 TOKEN | 0 |
+| `txt` | TOKEN → TEXT（v2.3） | 0 |
+| `esc` | TEXT の HTML エスケープ | 0 |
+| `cl<f>.<n>` | 関数 f を引数 n 個で呼ぶ（v2.3） | -n+1 |
+| `fn<f>.<n>` | 関数 f（引数 n 個）の定義開始（v2.3） | — |
+
+## 静的検証（コンパイラが落とすもの）
+- チェックサム不一致
+- スタック深さ：負にならない／ジャンプ先で深さが一致する
+- capability の ns/act がリテラルでない／レジストリ外
+- 関数定義の重複、引数17個以上
+- 文字列リテラルがあるのに単体形式（CXB1）でコンパイルしようとした場合
+
+## 関数（v2.3）
+- 先頭がメイン（関数0・引数0）。`fn1.2` 以降が関数定義
+- 引数はレジスタ 0..n-1 に入り、スタックの初期値として見える
+- 再帰可（VM の呼出深さ上限でトラップ）
+- **スタックスロットは位置固定**：同じ深さの値は、どの経路から来ても同じレジスタに入る。合流点での取り違えは構造的に起きない（v2.3 で旧アロケータの silent な誤答を修正）
+
+## 実行時の安全（VM側）
+- 誤用は全部トラップ：型混同・範囲外・キー無し・上限超過（リスト/マップ 4,096 要素、TEXT 演算 32,768 文字）
+- ステップ予算で無限ループを遮断
+- capability は allowlist 外を呼べない。VERIFY・権限境界は正本 CHA-X のまま
+
+## Web プロファイル（v2.2）
+- ホスト capability（ns7 act1 HOST_REQUEST、読取専用）がリクエストマップ {method, path: TEXT, query: マップ} を返す
+- プログラムは応答マップ {status, body: TEXT, type?} を返す
+- ホスト側で応答を検証（status 範囲、本文 64KB、Content-Type 厳密形）。違反とトラップは汎用500
+
+## v2.4 追加（Web入力）
+| アイテム | 意味 |
+|---|---|
+| `num` | TEXT を厳密パースして u64 化（1〜19桁の数字のみ、それ以外はトラップ） |
+
+## Additions after the first draft
+
+- `mod` (v2.5): truncating modulo, pair of `/`. Zero divisor traps.
+- `tlen` / `tchar` / `tslice` (v2.6): TEXT length (code points), code
+  point at index, substring. All bounds strict: out-of-range traps.
+- `sort` (v2.7): ascending sorted copy of an int list; non-int traps.
+- `split` (v2.7): TEXT split by TEXT separator -> list of TEXT. Empty
+  separator traps; >4096 parts traps.
+- Host capabilities beyond HOST_REQUEST (v2.7, web registry 7/2, 7/3):
+  `7 2 cap0 val` = HOST_RANDOM (non-negative random int, host-granted),
+  `7 3 cap0 val` = HOST_TIME (unix seconds). Hosts that do not grant
+  them trap; the language core stays deterministic.
+- Authoring: write @labels and resolve them with tools/nxasm.py;
+  reuse verified functions from tools/nxstdlib.py (fn10 min, fn11 max,
+  fn12 clamp, fn13 Park-Miller step). Audit any package with
+  tools/nxdis.py.
+- v2.8: `ne` `le` `not`, bitwise `band` `bor` `bxor` `shl` `shr`
+  (shift counts 0..63, else trap), `find` (TEXT substring -> code-point
+  index or -1), `pop` / `rev` for lists, `mlen` / `mdel` for maps
+  (missing key traps), and negative integer literals (`-16`).
+- v2.9 FLOAT: literals with a decimal point (`1.5`, `-0.25`). Strictly
+  typed: `f+` `f-` `f*` `f/` (zero divisor traps), `flt` `feq`,
+  conversions `i2f` / `f2i` (truncate; NaN/inf/out-of-range traps),
+  `fsqrt` (negative traps), `fstr` (canonical 6-decimal trimmed text).
+- v2.10 JSON: `jparse` (TEXT -> value; null->0, bool->1/0, integral
+  numbers -> INT, others -> FLOAT, objects -> MAP), `jstr` (value ->
+  TEXT). Literal escapes: `\"` and `\\` work inside "..." literals.
+- v2.11: `tsort` (TEXT list sort), `sw{ v @t ... * @d }` switch sugar.
+- v2.12: `try@label` / `endtry` — one-shot trap handlers; the handler
+  block is entered with trap code 1 on the stack.
+- v2.13: `f<id>` pushes a function id, `clv<argc>` calls indirectly;
+  nxasm imports: `use:min` + `cl@min.2`.
+- v2.14: `rxf` — linear-time regex search (no backtracking, no ReDoS).
+
+## v2.17 hardening
+
+- Integer literals must fit in i64 ([-2^63, 2^63-1]); anything else
+  is a compile error (nxstack) or a Trap (JS / fast-JS). nxstack
+  constant folding wraps ADD/SUB/MUL/DIV results into i64 so a
+  folded program computes exactly what the C AOT computes. The
+  base CHA-X VM keeps its exact-arithmetic register model (its
+  HIR layer compiles its own range checks); NX-S enforces i64
+  discipline at its own layer.
+- Call depth is capped at 64 on every backend (main counts as
+  depth 1), matching the reference VM. The C AOT checks a depth
+  counter at every call site (trap 252); the JS runtimes count
+  in callFn and convert any escaping RangeError into a Trap.
+- JSON_PARSE rejects nesting deeper than 128 and strings or keys
+  with lone surrogates; -2^63 is accepted as a JSON integer.
+- Known residual divergences (documented, accepted): runtime
+  INT64_MIN / -1 and INT64_MIN * -1 (VM exact 2^63 vs C wrapped
+  INT64_MIN); JS Number precision above 2^53 (bit ops and shifts
+  stay exact via BigInt).
+- Unknown escapes in text literals (e.g. \q) drop the backslash
+  on all runtimes ('aqb'); only \" and \\ are special.

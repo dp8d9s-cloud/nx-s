@@ -1,0 +1,44 @@
+{
+  "schema_version": "chax.pl.hir.v0.2.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.1.draft1",
+  "purpose": "structured composition of verified read predicates without expanding the VM ISA",
+  "nodes": {
+    "READ_LOGIC": {
+      "fields": [
+        "operator:all|any",
+        "predicates:VERIFIED_READ[predicate!=none][]"
+      ],
+      "semantics": [
+        "at least one predicate and at most 64 predicates",
+        "each child is independently registry/effect/result-contract validated as VERIFIED_READ",
+        "each child lowers to a private function returning integer 1/0",
+        "all short-circuits on first false",
+        "any short-circuits on first true",
+        "result is integer 1/0",
+        "child capability order is source order",
+        "no new capability authority is introduced"
+      ],
+      "lowering": [
+        "main function uses CALL, JMP_IF, U64_CONST and RET only",
+        "child functions use existing VERIFIED_READ v0.1 lowering",
+        "global constant ids are deterministically remapped in source order"
+      ]
+    }
+  },
+  "lowering_target": "CXP1/CXM1/CXB1 v0.1",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "reference conformance + short-circuit proof + deterministic bytes + Android acceptance before another HIR node family",
+  "acceptance": {
+    "reference_conformance": "114/114 full CHA-X/PL discovery PASS",
+    "android_fixture": {
+      "package": "com.kenta.chax.hirlogic",
+      "all_true": "result=1,calls=2",
+      "all_short": "result=0,calls=1",
+      "any_short": "result=1,calls=1",
+      "summary": "3/3 PASS",
+      "fatal": false,
+      "cold_launch_ms": 244
+    }
+  }
+}

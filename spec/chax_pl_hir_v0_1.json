@@ -1,0 +1,34 @@
+{
+  "schema_version": "chax.pl.hir.v0.1.draft1",
+  "status": "draft_not_deployed",
+  "purpose": "compact machine-first higher IR lowering verified read capabilities into stable CHA-X/PL bytecode",
+  "nodes": {
+    "VERIFIED_READ": {
+      "fields": [
+        "namespace:u8",
+        "action:u8",
+        "args:registry_typed_constants[]",
+        "delta_key:registry_delta_key",
+        "value_kind:token|u64",
+        "predicate:none|token_eq|u64_lt",
+        "predicate_value:typed_by_predicate",
+        "failure_trap_code:u64"
+      ],
+      "semantics": [
+        "action must exist in canonical CHA-X v3 registry",
+        "effect must be read",
+        "result contract must exist and allow result code 0",
+        "args validated against registry type/arity before lowering",
+        "result is VERIFY-validated",
+        "nonzero result code traps before delta access",
+        "delta_key must be declared by the registry result contract",
+        "token values remain SAFE_TOKEN",
+        "u64 values are lowered through TOKEN_TO_U64",
+        "predicate output is integer 1/0; no predicate returns the scalar value"
+      ]
+    }
+  },
+  "lowering_target": "CXP1/CXM1/CXB1 v0.1",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "byte-identical fixtures + reference VM + Android acceptance before additional HIR node families"
+}

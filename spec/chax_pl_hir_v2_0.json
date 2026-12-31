@@ -1,0 +1,77 @@
+{
+  "schema_version": "chax.pl.hir.v2.0.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.9.draft1",
+  "purpose": "typed pure Verifier/Judge provider for deterministic bounded evidence checks",
+  "provider": {
+    "specialist_id": "verifier",
+    "authority": "pure",
+    "operations": [
+      {
+        "id": "assert_range_token",
+        "inputs": [
+          {
+            "name": "evidence",
+            "kind": "token"
+          }
+        ],
+        "result_kind": "token",
+        "grammar": "^range_v_([0-9]{1,7})_lo_([0-9]{1,7})_hi_([0-9]{1,7})$",
+        "result": "pass|fail"
+      },
+      {
+        "id": "judge_min3_token",
+        "inputs": [
+          {
+            "name": "evidence",
+            "kind": "token"
+          }
+        ],
+        "result_kind": "token",
+        "grammar": "^judge3_s1_([0-9]{1,7})_s2_([0-9]{1,7})_s3_([0-9]{1,7})_cap_([0-9]{1,7})$",
+        "result": "winner_1|winner_2|winner_3|reject"
+      }
+    ]
+  },
+  "bounds": {
+    "numeric_max": 1000000
+  },
+  "judge_semantics": [
+    "only scores <= cap are eligible",
+    "lowest eligible score wins",
+    "ties choose the lowest candidate index",
+    "if no candidate is eligible return reject"
+  ],
+  "safety": [
+    "no free-form LLM judging or prose parsing",
+    "no arbitrary code/model input",
+    "malformed/out-of-bound evidence fails before judge invocation",
+    "unknown operations fail before provider dispatch",
+    "provider adds no shell, network, file, memory-write, side-effect or confirmation-token authority"
+  ],
+  "game_reuse": [
+    "range checks may verify bounded playtest telemetry invariants",
+    "judge_min3 may deterministically accept one of three bounded patch candidates or reject all"
+  ],
+  "promotion_rule": "preserve all 416 v1.9 tests + deterministic pass/fail/winner/reject vectors + invalid evidence fail-closed cases + judge-call accounting + wrapper benchmark + Android parity",
+  "acceptance": {
+    "reference_conformance": "436/436 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "direct_range_median_ns": 5000,
+      "cached_specialist_range_median_ns": 40700,
+      "direct_judge3_median_ns": 6800,
+      "cached_specialist_judge3_median_ns": 43600
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.verifier",
+      "range_request_id": "fca06338455efe7f5276a4bbbd07a01f0543a76fcda97bea5258e1c3cda46a25",
+      "range_result_id": "9a004a82acb310305df4033dc1115f8bb77500c9ced8ed50e4c9f91e05a4905f",
+      "judge_request_id": "33265b5f60e5a32bc3ea85e2a7cdc3041ada46e58587ff6ff52f671a6fa10159",
+      "judge_result_id": "f9ab8091775df287ab4dd8cea2d155de468087d5810fac4c202384836de8c37d",
+      "summary": "8/8 PASS",
+      "cold_launch_ms": 283,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

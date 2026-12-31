@@ -1,0 +1,72 @@
+{
+  "schema_version": "chax.godot_world_bridge.g7.v0.3",
+  "status": "bootstrap_accepted_not_engine_executed",
+  "bridge_revision": "godot-g7-world-source-v1",
+  "purpose": "deterministic trusted static multi-stage Godot World Bridge generated only from accepted G7 WorldGraph/runtime contracts and accepted per-stage G2 typed data",
+  "input": {
+    "world_kind": "validated GameWorldDefinition",
+    "world_identity_revalidated": true,
+    "initial_save_state_generated_by_accepted_g7_phase2": true,
+    "per_stage_g2_revalidated": true
+  },
+  "fixed_files": [
+    "project.godot",
+    "scenes/main.tscn",
+    "scripts/chax_game_g2_bridge.gd",
+    "scripts/chax_world_bridge.gd",
+    "world/world_manifest.json",
+    "world/runtime_manifest.json",
+    "world/stages_manifest.json",
+    "world/bridge_manifest.json"
+  ],
+  "trusted_source": {
+    "g2_parent": "accepted GODOT_G2_BRIDGE_SOURCE byte-identical",
+    "world_subclass": "static non-world-derived GDScript",
+    "fixed_manifest_paths": [
+      "res://world/world_manifest.json",
+      "res://world/runtime_manifest.json",
+      "res://world/stages_manifest.json"
+    ],
+    "stage_switching": "declared WorldGraph transition lookup only",
+    "save_state": "in-memory typed state only at this gate",
+    "dynamic_resource_loading": false
+  },
+  "typed_manifests": {
+    "world_manifest": "canonical accepted G7 world manifest plus WorldID",
+    "runtime_manifest": "canonical accepted initial WorldSaveState plus SaveStateID",
+    "stages_manifest": "canonical per-stage accepted G0/G1/G2 manifests and pinned G2 ProjectID",
+    "bridge_manifest": "WorldProjectID, WorldID, save identity, stage pins and fixed trusted paths"
+  },
+  "determinism": [
+    "same validated WorldID and runtime contract yield the same WorldProjectID",
+    "same input yields byte-identical files",
+    "world data changes cannot alter project.godot, main.tscn or either trusted GDScript source",
+    "WorldProjectID is domain-separated SHA-256 over bridge revision, WorldID, initial SaveStateID and canonical manifest hashes"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "fixed_paths_only": true,
+    "forbidden": [
+      "world_derived_script_text",
+      "world_derived_file_paths",
+      "raw_engine_script",
+      "ResourceLoader",
+      "dynamic_load",
+      "dynamic_preload",
+      "user://",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "22/22 PASS",
+    "full_chax_pl_discovery": "716/716 PASS",
+    "canonical_world_id": "c64e55d2a81f2bb13a156de4c266ec8f0dba1c1d48a4b4b48eec2238499867b2",
+    "canonical_world_project_id": "9c43834c0a7f121d373d86d55eec8d95dd6ef6e60060d14aa6e2558dc596c96f",
+    "canonical_initial_save_state_id": "8b676eb55a0006cabebb01deeaf93bc976e8f15da81261f41a7c53864b257a8d",
+    "canonical_file_hashes": {"project.godot":"e6e048942e6f80151777c3819384cebfdfb125e0f3a8655df7cb396fbfeb470f","scenes/main.tscn":"b4acc9094a082309e3049ebe0a533fa9566009c4e3b2812d91313dd681b34a15","scripts/chax_game_g2_bridge.gd":"9f39f2f5b5ef683d01604887ee2fbfd9e57936fe207cd945af0faa53adb55f71","scripts/chax_world_bridge.gd":"5e447730cb72b720bd3e75d3db18518399deb907e3cc66b41bcb543c3e21614d","world/world_manifest.json":"a3ca90317f3b05202b980e9a000041fed285c29f7cbe3a261b20539e149be2b4","world/runtime_manifest.json":"c7e1f401eea0ec0454661fbf8c3a480c7217ce105c5192a78914eb1bda6edea5","world/stages_manifest.json":"2c96ad5f78e56d04c87a144618ec249da356b8b4a7bd266b888e62669da98418","world/bridge_manifest.json":"e31adde3ba569a48931ada998c156e007ea2c84f478afffdd43a8684bf8c2ff1"},
+    "real_engine_execution_gate": "pending"
+  }
+}

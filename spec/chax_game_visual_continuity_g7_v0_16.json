@@ -1,0 +1,105 @@
+{
+  "schema_version": "chax.game_visual_continuity.g7.v0.16",
+  "status": "fold8_visual_continuity_accepted_cleaned_not_deployed",
+  "purpose": "typed stage-specific rich visual continuity layered above accepted G7 phase-15 presentation without changing gameplay authority",
+  "base_visual_profile_id": "5db6b3bf3e4aaa1b8e96daf9a79c4a45a6d6ead894e241ea5e140e7aa8ea0a2a",
+  "continuity": {
+    "continuity_id": "g7_stage_continuity_v1",
+    "provenance": "procedural_original_v1",
+    "stages": [
+      {
+        "stage_id": "g1_stage_01",
+        "variant_id": "moonlit_canopy_stage_v1",
+        "palette_id": "moonlit_teal_v1",
+        "environment_motif": "canopy_arches_v1",
+        "camera": {"lookahead_x": 128, "anchor_y": 224, "smoothing": 0.12, "transition_ms": 260},
+        "vfx": {"fog_bands": 3, "ambient_motes": 48, "sparks": 8}
+      },
+      {
+        "stage_id": "g1_stage_02",
+        "variant_id": "thorn_ruins_stage_v1",
+        "palette_id": "ruins_violet_amber_v1",
+        "environment_motif": "thorn_pillars_v1",
+        "camera": {"lookahead_x": 104, "anchor_y": 216, "smoothing": 0.10, "transition_ms": 320},
+        "vfx": {"fog_bands": 2, "ambient_motes": 28, "sparks": 20}
+      },
+      {
+        "stage_id": "g1_stage_03",
+        "variant_id": "moonfall_summit_stage_v1",
+        "palette_id": "summit_cyan_v1",
+        "environment_motif": "summit_ridges_v1",
+        "camera": {"lookahead_x": 144, "anchor_y": 204, "smoothing": 0.14, "transition_ms": 280},
+        "vfx": {"fog_bands": 2, "ambient_motes": 40, "sparks": 12}
+      }
+    ],
+    "transition": {
+      "style_id": "soft_luma_crossfade_v1",
+      "min_ms": 180,
+      "max_ms": 420,
+      "easing_id": "smoothstep_v1"
+    },
+    "animation_polish": {
+      "player_blend_id": "runner_motion_blend_v1",
+      "enemy_blend_id": "thorn_state_blend_v1",
+      "max_rotation_deg": 9,
+      "max_scale_delta_percent": 14
+    },
+    "global_caps": {
+      "max_stage_layers": 6,
+      "max_total_motes": 64,
+      "max_total_sparks": 24,
+      "max_fog_bands": 4
+    }
+  },
+  "authority": {
+    "presentation_only": true,
+    "adds_gameplay_authority": false,
+    "filesystem": false,
+    "network": false,
+    "process": false,
+    "shell": false,
+    "raw_code_from_profile": false,
+    "arbitrary_asset_path": false,
+    "may_emit_gameplay_event": false
+  },
+  "acceptance": {
+    "continuity_profile_id": "609467518bda1164a20776c4befcff8f8c7764d6be9aebc347deda65f0837ce2",
+    "continuity_shape_id": "a8989474492205bdc2d5758951fcbdfc76cc745ec02a607b6d4c44126884d0ee",
+    "rich_script_sha256": "95f0b9a457128d2f6c0cd88f62876c69bcbd20e4e791f83d9a1df2ba7b8ffb4c",
+    "continuity_script_sha256": "0c26106b2e8bfebb65471e02011011522e03f690be9c2a0d76b95ac39b631f03",
+    "continuity_profile_json_sha256": "118f96fce4972e694cd82a91c79c06f7d520099990e9518b20bbf0258fda57a0",
+    "patched_scene_sha256": "d2443cd5395ff261a70fba4de7c3912df601e5064e4585b020928171268655c9",
+    "export_preset_sha256": "a83ed1f826d889c9fcaa9685573736bbe52f374a85bc5a8da89549469859edc1",
+    "smoke_script_sha256": "26db953dffcedb284fa5edb0f174778658fe48219df4d76f0f0a1c0600a2528d",
+    "pc_smoke_evidence_id": "6fbc324420cec79070e4493f9a99fd9313ec9568d1e17dff487c516c7a168d83",
+    "device_probe_script_sha256": "92f3e41d69bd10d9a144502ceaa7a3d69dfa97bf6c6e2da4e81a908d7e672aaa",
+    "device_probe_scene_sha256": "7764630ef60271777b25eb1747d998c1864fa8f7343f9f491ace8ff6728cce2a",
+    "device_probe_preset_sha256": "24ba4a7da78ae60278851c391404b1d7b019aa45d16395cf6e303b6487d1b6e5",
+    "device_probe_apk_sha256": "edaa9bce23973e9f539241ff5231c8783f1982015b0e8a1dd6d4f486b6fb41d4",
+    "device_screenshot_sha256": "4d1829cf1248c42b38a34a0f6ca1e8a4c4de0081785f49a08f30869ffe30a6e3",
+    "device_continuity_evidence_id": "9f987664a72f335bbe586dce41cf862e25d4a223a498a074e5ccae15ecfdd1ed",
+    "device_performance": {
+      "frames": 180,
+      "avg_fps": 119.7,
+      "p95_ms": 8.3,
+      "min_fps": 30.0,
+      "max_p95_ms": 50.0,
+      "status": "PASS"
+    },
+    "production_baseline": {
+      "package_id": "com.kenta.foldlocalai.native",
+      "version_code": 55,
+      "version_name": "0.9.12",
+      "first_install_time": "2026-09-12 07:28:37",
+      "last_update_time": "2026-09-21 16:11:53",
+      "base_apk_path": "/data/app/~~V28jtfuLfK0GKeTBNQULpg==/com.kenta.foldlocalai.native-Bn6pcLpzgso2EDsYL72pgg==/base.apk"
+    },
+    "focused_tests": "42/42 PASS",
+    "full_chax_pl_discovery": "995/995 PASS",
+    "pc_godot_gate": "accepted",
+    "fold8_gate": "accepted",
+    "production_before_after_equal": true,
+    "device_fixture_removed": true,
+    "cleanup_gate": "accepted"
+  }
+}

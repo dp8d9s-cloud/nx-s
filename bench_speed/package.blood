@@ -1,0 +1,5 @@
+Package {
+    name: "nxbench"
+    version: "0.1.0"
+    entry: "nxbench.main"
+}

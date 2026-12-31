@@ -1,0 +1,69 @@
+{
+  "schema_version": "chax.godot_android_gameplay_probe.g7.v0.12",
+  "status": "fold8_gameplay_accepted_cleaned_not_deployed",
+  "purpose": "isolated acceptance-only Fold 8 gameplay-state probe over the accepted G7 world runtime",
+  "package": {
+    "package_id": "com.kenta.chax.g7game.probe",
+    "application_name": "CHA-X G7 Probe",
+    "version_code": 12,
+    "version_name": "0.12.0",
+    "abi": ["arm64-v8a"],
+    "permissions": []
+  },
+  "probe": {
+    "main_scene": "res://acceptance/device_gameplay_probe.tscn",
+    "script": "res://acceptance/device_gameplay_probe.gd",
+    "world_id": "cd6064a24cdaf100915d2e25da73cc1d22f71b336c81aa1a09f622e4257e3f8a",
+    "sequence": [
+      "start g1_stage_01",
+      "declared goal_reached -> g1_stage_02",
+      "record checkpoint_01 score 654",
+      "canonical Stage-2 SaveStateID must match",
+      "simulate fixed boss health 3->2->1->0",
+      "apply accepted G2 stomped only at terminal health",
+      "verify enemy_01 state defeated",
+      "declared boss_defeated -> g1_stage_03",
+      "verify final SaveStateID and retained Stage-2 checkpoint/score"
+    ],
+    "stage2_save_state_id": "7e0d42b52e1f83c960167cb0d895aecd6e492ae404938200da72cae773be3bd0",
+    "final_save_state_id": "d8ddbb6f9a8cd5bd90731f5e7d0d495df2d94c8e8e5246e9c1705b8662cf3f12",
+    "stdout_prefix": "CHAX_G7_DEVICE_GAMEPLAY|",
+    "exactly_one_evidence_line": true
+  },
+  "packaging": {
+    "base_world_project_verified_before_overlay": true,
+    "gameplay_base_files_unchanged": true,
+    "project_overlay_only": [
+      "Android ETC2/ASTC import setting",
+      "main scene redirected to fixed acceptance probe"
+    ],
+    "probe_files_only": [
+      "acceptance/device_gameplay_probe.tscn",
+      "acceptance/device_gameplay_probe.gd",
+      "export_presets.cfg"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "acceptance_only": true,
+    "network_permission": false,
+    "filesystem_write": false,
+    "arbitrary_path": false,
+    "process_spawn": false,
+    "shell": false,
+    "production_package_mutation": false
+  },
+  "acceptance": {
+    "focused_tests": "16/16 PASS",
+    "full_chax_pl_discovery": "881/881 PASS",
+    "probe_shape_id": "060daa6ee99d15f1fdbd9ddfc2f500f08b1d5c9653b70696a69b132031479e4c",
+    "probe_script_sha256": "07e61a508c49bdc0d452e8c7001e0dd722fa9605ed11e4f74320f2836464a3bb",
+    "probe_scene_sha256": "60c785861c88d23a39a592b898124c97837bcc2253b01c55fc660d177cc124ab",
+    "export_preset_sha256": "93b4d34e6c542d66ad3831f515e097defabc7011a1425bbf4f502a3d0ba4aa71",
+    "apk_sha256": "0b6cbd9a978d433546d302ad61915993e0ff3658df3d4ddf1594c5c28d65a8ea",
+    "device_evidence_id": "5dc50efb1faa11d572b6fbacd577b082f66df85258d4b36eb825640d29ca7caf",
+    "production_before_after_equal": true,
+    "cleanup_gate": "accepted",
+    "fold8_gameplay_gate": "accepted"
+  }
+}

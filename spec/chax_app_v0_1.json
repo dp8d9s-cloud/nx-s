@@ -1,0 +1,37 @@
+{
+  "schema_version": "chax.app.v0.1.draft1",
+  "status": "isolated_fixture_not_deployed",
+  "backend": "android_jetpack_compose",
+  "purpose": "deterministically generate a minimal Android project from a pure CXP1 package",
+  "app_ir_fields": [
+    "application_id",
+    "namespace",
+    "app_name_constant_id",
+    "screen_title_constant_id",
+    "version_code",
+    "version_name"
+  ],
+  "build_time_contract": {
+    "package": "CXP1",
+    "external_capabilities": "forbidden_in_fixture_backend",
+    "app_name": "UTF8 constant",
+    "screen_title": "UTF8 constant",
+    "body": "CXP1 entry function return value must be UTF8/string",
+    "output": "deterministic Gradle + AndroidManifest + MainActivity.kt source tree"
+  },
+  "android_baseline": {
+    "compile_sdk": 36,
+    "target_sdk": 36,
+    "min_sdk": 33,
+    "agp": "8.7.3",
+    "kotlin": "2.0.21",
+    "compose_bom": "2024.12.01",
+    "jvm": "17"
+  },
+  "security": [
+    "decode CXP1 with empty capability allowlist so CAP_CALL fails closed",
+    "no production Fold LocalAI app wiring",
+    "no device install in bootstrap acceptance",
+    "generated project contains no shell/ADB/SSH/PowerShell bridge"
+  ]
+}

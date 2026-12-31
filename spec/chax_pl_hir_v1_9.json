@@ -1,0 +1,81 @@
+{
+  "schema_version": "chax.pl.hir.v1.9.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.8.draft1",
+  "purpose": "typed registry-known Python pure-compute provider on the generic specialist contract",
+  "provider": {
+    "specialist_id": "python",
+    "authority": "pure",
+    "operations": [
+      {
+        "id": "clamp_u64",
+        "inputs": [
+          {
+            "name": "value",
+            "kind": "u64"
+          },
+          {
+            "name": "low",
+            "kind": "u64"
+          },
+          {
+            "name": "high",
+            "kind": "u64"
+          }
+        ],
+        "result_kind": "u64",
+        "bounds": "all values <= 1000000 and low <= high"
+      },
+      {
+        "id": "sort4_token",
+        "inputs": [
+          {
+            "name": "problem",
+            "kind": "token"
+          }
+        ],
+        "result_kind": "token",
+        "grammar": "^sort4_([0-9]{1,7})_([0-9]{1,7})_([0-9]{1,7})_([0-9]{1,7})$",
+        "bounds": "each value <= 999999"
+      }
+    ]
+  },
+  "safety": [
+    "no arbitrary Python source",
+    "no eval, exec, compile, __import__, dynamic import, open, file IO, socket/network or subprocess authority",
+    "provider dispatches only exact registry-known built-in function IDs",
+    "malformed/out-of-bound inputs fail before pure-function invocation",
+    "unknown operation fails in the generic specialist registry before provider dispatch",
+    "provider adds no shell, network, file, memory-write, side-effect or confirmation-token authority"
+  ],
+  "provenance": [
+    "source_id=python.pure",
+    "source_revision=python-<major>.<minor>.<micro>",
+    "record_id=<canonical function/input token>"
+  ],
+  "game_reuse": [
+    "clamp_u64 may bound generated movement/difficulty parameters",
+    "sort4_token may canonicalize small generated numeric sets before Game HIR emission"
+  ],
+  "promotion_rule": "preserve all 397 v1.8 tests + deterministic clamp/sort vectors + invalid-bound/malformed fail-closed cases + forbidden-dynamic-code source audit + function-call accounting + wrapper benchmark + Android parity",
+  "acceptance": {
+    "reference_conformance": "416/416 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "direct_clamp_median_ns": 3000,
+      "cached_specialist_clamp_median_ns": 42900,
+      "direct_sort4_median_ns": 8400,
+      "cached_specialist_sort4_median_ns": 44200
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.pythonpure",
+      "clamp_request_id": "aafe6a132f5dda2e58b791af4eef7213ab9b912e8fce0f2abf253dec1d900b60",
+      "clamp_result_id": "8c7487b8b454d19417866c76b344592ec159ebf0772619025f028e665c4ebad5",
+      "sort_request_id": "b6fc5a2b189e35eecc085ca0ee7a57c90d20fc3cb13f3a30238b0aa76ac31557",
+      "sort_result_id": "81718bf0dfe06f3d8ab0296f1de0a00d1a9b2377a08ab642117385f36feac9a3",
+      "summary": "6/6 PASS",
+      "cold_launch_ms": 296,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

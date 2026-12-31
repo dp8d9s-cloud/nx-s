@@ -1,0 +1,21 @@
+{
+  "schema_version": "chax.pl.package.v0.1.draft1",
+  "status": "draft_not_deployed",
+  "magic": "CXP1",
+  "version": 1,
+  "encoding": [
+    "magic:4bytes",
+    "version:u8",
+    "module_length:uleb128",
+    "module:CXM1_bytes",
+    "data_length:uleb128",
+    "data:CXD1_bytes"
+  ],
+  "purpose": "bind immutable verified code and typed constant data without changing CXB1/CXM1 encodings",
+  "validation": [
+    "CXM1 validates under current capability allowlist",
+    "CXD1 validates independently",
+    "every LOAD_CONST constant_id exists in CXD1",
+    "external side effects remain CAP_CALL only"
+  ]
+}

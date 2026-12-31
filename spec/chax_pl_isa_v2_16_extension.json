@@ -1,0 +1,13 @@
+{
+  "extension": "v2.16 TEXT_BUILDER (local revival draft)",
+  "opcodes": {
+    "0x6E": {"name": "TEXT_BUILDER_NEW", "operands": ["reg"],
+             "semantics": "push a fresh empty builder value"},
+    "0x6F": {"name": "TEXT_BUILDER_ADD", "operands": ["reg", "reg"],
+             "semantics": "append TEXT chunk to builder in place; builder total capped at 1048576 chars; non-builder or non-TEXT operand traps"},
+    "0x70": {"name": "TEXT_BUILDER_FINISH", "operands": ["reg", "reg"],
+             "semantics": "snapshot builder into an immutable TEXT; result over 32768 chars traps; builder stays usable"}
+  },
+  "surface": {"bnew": "TEXT_BUILDER_NEW", "badd": "TEXT_BUILDER_ADD", "bfin": "TEXT_BUILDER_FINISH"},
+  "notes": "Builders follow the list/map family: mutable, reference-copied by MOV, and never valid where TEXT/TOKEN/INT is required (every typed consumer traps), so they cannot cross a capability boundary. The C backend stores a growable byte buffer (amortized append); the VM/JS store chunk lists joined at finish."
+}

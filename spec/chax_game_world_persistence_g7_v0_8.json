@@ -1,0 +1,74 @@
+{
+  "schema_version": "chax.game_world_persistence.g7.v0.8",
+  "status": "native_persistence_accepted_not_deployed",
+  "purpose": "allowlisted persistent save/load slots for canonical typed G7 WorldSaveState with fixed trusted slot paths and deterministic integrity identity",
+  "slot_registry": {
+    "save_basic_v1": {
+      "slot_1": "user://chax_g7_save_slot_1.json",
+      "slot_2": "user://chax_g7_save_slot_2.json",
+      "slot_3": "user://chax_g7_save_slot_3.json"
+    },
+    "world_slot_count_must_bound_registry": true,
+    "unknown_slot": "reject",
+    "caller_supplied_path": "not_supported"
+  },
+  "payload": {
+    "required": [
+      "schema_version",
+      "slot_id",
+      "world_id",
+      "save_state_id",
+      "save_state",
+      "payload_id"
+    ],
+    "save_state": "accepted canonical G7 WorldSaveState only",
+    "payload_id": "domain-separated SHA-256 over canonical payload excluding payload_id",
+    "wrong_world": "reject",
+    "tamper": "reject",
+    "unknown_fields": "reject"
+  },
+  "godot_adapter": {
+    "fixed_source": "trusted non-world-derived GDScript",
+    "api": [
+      "save_slot(slot_id, world_id, save_state)",
+      "load_slot(slot_id, expected_world_id)",
+      "delete_slot(slot_id)"
+    ],
+    "path_argument": false,
+    "fixed_paths_only": true,
+    "network": false,
+    "process_spawn": false
+  },
+  "native_acceptance": {
+    "sequence": [
+      "enter stage 2 through declared goal transition",
+      "record checkpoint_01 and score 654 on stage 2",
+      "save slot_1",
+      "mutate/reset in-memory state",
+      "load slot_1",
+      "restore current stage, unlocks, checkpoint and score exactly",
+      "delete slot_1"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "filesystem_authority": "trusted fixed save files only",
+    "world_data_controls_path": false,
+    "model_data_controls_path": false,
+    "arbitrary_path": false,
+    "network": false,
+    "process_spawn": false,
+    "shell": false,
+    "native_code": false
+  },
+  "acceptance": {
+    "focused_tests": "36/36 PASS",
+    "full_chax_pl_discovery": "818/818 PASS",
+    "canonical_payload_id": "5d65cbdd8c74b514c161b8c8ff313bf9cda1166511622f2fcdda04c616917da6",
+    "adapter_sha256": "b9f7e8b1cbb273d6b39dc254f094cd3e298ac13a0d8a0914415f02cad6d2f130",
+    "observed_runtime_version": "4.7.2.stable.official.ed1daf0bf",
+    "native_evidence_line": "CHAX_G7_PERSIST_SMOKE|slot=slot_1|saved_stage=g1_stage_02|saved_unlocks=g1_stage_01,g1_stage_02|saved_checkpoint=checkpoint_01|saved_score=654|save_state_id=7e0d42b52e1f83c960167cb0d895aecd6e492ae404938200da72cae773be3bd0|payload_id=5d65cbdd8c74b514c161b8c8ff313bf9cda1166511622f2fcdda04c616917da6|reset_stage=g1_stage_03|loaded_stage=g1_stage_02|loaded_unlocks=g1_stage_01,g1_stage_02|loaded_checkpoint=checkpoint_01|loaded_score=654|status=PASS",
+    "native_evidence_id": "0cad499c12fefc97f9a19d65deb6584ecf4aaafc002c9954bfd89f41f17ca162",
+    "native_persistence_gate": "accepted"
+  }
+}

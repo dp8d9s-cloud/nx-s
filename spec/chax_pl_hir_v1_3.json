@@ -1,0 +1,68 @@
+{
+  "schema_version": "chax.pl.hir.v1.3.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.2.draft1",
+  "purpose": "explicit side-effect class taxonomy and confirmation metadata without executable side-effect authority",
+  "policy_registry": "chax_side_effect_policy_registry.json",
+  "side_effect_classes": [
+    "reversible_low",
+    "external_commit",
+    "destructive",
+    "hardware_cost"
+  ],
+  "rules": [
+    "every effect=side_effect entry in tool_capability_registry has exactly one policy entry",
+    "every effect=side_effect entry in chax_v3_registry has exactly one matching policy entry by namespace/action",
+    "every policy has a known class and explicit confirmation=required",
+    "policy entries must not target read capabilities",
+    "classification metadata lives outside chax_v3_registry so PlanID registry fingerprint is unchanged",
+    "read execution continues only through accepted v1.2 read grants",
+    "side-effect CAP_CALL remains forbidden in Python and generated Android runtimes before delegate dispatch"
+  ],
+  "identity": [
+    "policy metadata does not participate in PlanID",
+    "policy metadata does not participate in invocation/dataflow/cancellation identity"
+  ],
+  "deferred": [
+    "confirmation tokens",
+    "side-effect execution grants",
+    "nonce/replay protection",
+    "authentication"
+  ],
+  "promotion_rule": "preserve 286 prior tests + deterministic cross-registry coverage validation + Python/Android fail-closed side-effect execution + cached metadata benchmark + isolated Android inspect/classify/reject acceptance with zero real side effects",
+  "acceptance": {
+    "reference_conformance": "304/304 full CHA-X/PL discovery PASS",
+    "policy": {
+      "count": 4,
+      "sha256": "8ef5cd2becd26adaedc522fe9c0bb7047774ef36ea853d690e3e987da570b704",
+      "classes": [
+        "reversible_low",
+        "external_commit",
+        "destructive",
+        "hardware_cost"
+      ],
+      "side_effect_execution_enabled": false
+    },
+    "benchmark": {
+      "fresh_cross_registry_validation_median_ns": 522700,
+      "cached_tool_lookup_median_ns": 200,
+      "cached_chax_lookup_median_ns": 200,
+      "fresh_to_cached_ratio_x": 2613.5,
+      "read_hot_path_catalog_lookup": false
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.sidefxmeta",
+      "policy_count": 4,
+      "registered_read_count": 4,
+      "side_effect_in_read_set": false,
+      "side_effect_plan_bytes": 55,
+      "adapter_calls": 0,
+      "summary": "3/3 PASS",
+      "cold_launch_ms": 272,
+      "fatal": false,
+      "real_side_effects_executed": 0,
+      "production": "v0.9.3/code46 unchanged"
+    },
+    "implementation_commit": "6021c9e"
+  }
+}

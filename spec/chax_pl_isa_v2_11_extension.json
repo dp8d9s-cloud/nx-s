@@ -1,0 +1,9 @@
+{
+  "extension": "chax_pl_isa_v2_11_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_10_extension",
+  "new_opcodes": {
+    "0x69": {"name": "TEXT_SORT", "nx_s_item": "tsort", "semantics": "code-point sort of a TEXT list (copy); non-TEXT elements trap"}
+  },
+  "switch_sugar": "sw{ <value> <target> ... [* <target>] } is a compiler-level dispatch: the discriminant is popped once and compared per case (TEXT_EQ for text cases, I64_EQ for int cases). Case targets must be entered at the post-switch stack depth; the compiler verifies this statically. nxasm resolves @labels inside the braces."
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": "chax.godot_boss_smoke.g7.v0.7",
+  "status": "native_boss_smoke_accepted_not_deployed",
+  "purpose": "fixed acceptance-only real-Godot proof for typed G7 boss preterminal no-transition and terminal boss_defeated Stage-2 -> Stage-3 progression",
+  "accepted_boss_contract": {
+    "world_id": "cd6064a24cdaf100915d2e25da73cc1d22f71b336c81aa1a09f622e4257e3f8a",
+    "boss_encounter_id": "f0372fdb42b8455bacbaa95900f1f3f8cf1a0db9fd0e5585f9eee1d2602d1675",
+    "preterminal_evidence_id": "360d1384e7060a10f762d75d7cdd925c4a7d8da0904828f1a7510713add7f59e",
+    "defeat_evidence_id": "bc0bb03a23a4d743398256aa9b50e7ca33192453c94c1c6e112f66592874802d",
+    "transition_result_id": "b86291242d47e3a7da0df2d35924ab822646631fcdba893c3fa2734c8332666c",
+    "required_hits": 3,
+    "boss_stage": "g1_stage_02",
+    "terminal_state": "defeated",
+    "world_event": "boss_defeated"
+  },
+  "accepted_boss_world_project": {
+    "world_project_id": "22db8821b41862b7f3b5956d4e63e3e082eaebf11b24c39f6ea3c5cba645d7c5",
+    "initial_save_state_id": "49e2d92fe908d3871961efd70a8beda6436ce96844d4e94133da17b2cb1a80e6",
+    "base_file_count": 8,
+    "base_files_must_remain_byte_identical": true
+  },
+  "acceptance_overlay": {
+    "path": "acceptance/chax_boss_smoke.gd",
+    "static_trusted_source_only": true,
+    "installed_into_isolated_acceptance_root_only": true,
+    "deployed_project_contract_unchanged": true,
+    "fixed_scene_reference": "res://scenes/main.tscn"
+  },
+  "smoke_sequence": [
+    "instantiate accepted boss WorldProject main scene",
+    "assert initial stage g1_stage_01",
+    "invoke only declared goal_reached to enter g1_stage_02",
+    "assert boss starts in accepted G2 patrol state with health 3",
+    "apply fixed hit 1: health 2, no boss event, stage remains g1_stage_02",
+    "apply fixed hit 2: health 1, no boss event, stage remains g1_stage_02",
+    "apply fixed hit 3: health 0, apply accepted G2 stomped event",
+    "assert accepted G2 boss state becomes defeated",
+    "only after defeated invoke typed boss_defeated world event",
+    "assert current stage g1_stage_03",
+    "assert unlocked stages exactly g1_stage_01,g1_stage_02,g1_stage_03"
+  ],
+  "fixed_command": "<godot_executable> --headless --path <caller_root> --script res://acceptance/chax_boss_smoke.gd",
+  "evidence": {
+    "stdout_prefix": "CHAX_G7_BOSS_SMOKE|",
+    "fixed_grammar": true,
+    "evidence_sha256_domain": "CHAX-G7-BOSS-NATIVE-SMOKE-v1",
+    "returncode_required": 0,
+    "failure_markers": [
+      "SCRIPT ERROR",
+      "Parse Error",
+      "Parser Error"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "acceptance_only": true,
+    "world_data_controls_smoke_script": false,
+    "world_data_controls_executable": false,
+    "world_data_controls_arguments": false,
+    "filesystem_scope": "caller_controlled_isolated_acceptance_root",
+    "network": false,
+    "process_spawn_from_world": false
+  },
+  "acceptance": {
+    "focused_tests": "16/16 PASS",
+    "full_chax_pl_discovery": "782/782 PASS",
+    "smoke_script_sha256": "385bf67c0d6de26bc1b9b06e53730cd258ef62f707b0983633829fb196f1b095",
+    "observed_runtime_version": "4.7.2.stable.official.ed1daf0bf",
+    "returncode": 0,
+    "stderr": "",
+    "parser_or_script_failure_markers": false,
+    "evidence_line": "CHAX_G7_BOSS_SMOKE|start=g1_stage_01|boss_stage=g1_stage_02|profile=boss_guardian_v1|state_before=patrol|h1=2|h1_stage=g1_stage_02|h2=1|h2_stage=g1_stage_02|h3=0|terminal_state=defeated|event=boss_defeated|end=g1_stage_03|unlocked=g1_stage_01,g1_stage_02,g1_stage_03|status=PASS",
+    "evidence_id": "450f054191c2bf68232f7a0333bdefc935fab5b2c51120fad31579af6a116f4d",
+    "native_boss_smoke_gate": "accepted"
+  }
+}

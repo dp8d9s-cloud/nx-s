@@ -1,0 +1,66 @@
+{
+  "schema_version": "chax.pl.hir.v0.4.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.3.draft1",
+  "purpose": "pure named expressions over values acquired once, without repeating capability calls",
+  "nodes": {
+    "COMPARE": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "left_name",
+        "op:eq|lt",
+        "right_name XOR right_literal"
+      ],
+      "semantics": [
+        "left/right types must match",
+        "token supports eq",
+        "u64 supports eq|lt",
+        "result kind is bool"
+      ]
+    },
+    "BOOL_EXPR": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "operator:all|any|not",
+        "inputs:named bool values"
+      ],
+      "semantics": [
+        "all/any require 1..64 inputs",
+        "not requires exactly one input",
+        "result kind is bool"
+      ]
+    },
+    "NAMED_EXPR_PROGRAM": {
+      "fields": [
+        "reads:NAMED_READ[1..64]",
+        "expressions:COMPARE|BOOL_EXPR[1..128]",
+        "condition_name",
+        "then_name",
+        "else_name"
+      ],
+      "semantics": [
+        "read bindings must be scalar VERIFIED_READ nodes with predicate=none",
+        "each capability read executes exactly once in source order",
+        "expressions execute in source order and may only reference earlier names",
+        "condition must be bool and branch result kinds must match",
+        "pure expressions add zero capability authority"
+      ]
+    }
+  },
+  "lowering_target": "CXP1/CXM1/CXB1 v0.1",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "preserve existing tests + deterministic lowering + single-read reuse proof in Reference VM + isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "143/143 full CHA-X/PL discovery PASS",
+    "android_fixture": {
+      "package": "com.kenta.chax.hirexpr",
+      "battery": "73, Action16 calls=1",
+      "display": "ON, Action17 calls=1",
+      "summary": "2/2 PASS",
+      "cold_launch_ms": 289,
+      "verification_rerun_ms": 205,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

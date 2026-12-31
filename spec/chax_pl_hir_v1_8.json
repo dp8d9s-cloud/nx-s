@@ -1,0 +1,69 @@
+{
+  "schema_version": "chax.pl.hir.v1.8.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.7.draft1",
+  "purpose": "typed pure-compute OR-Tools optimization provider on the generic specialist contract",
+  "provider": {
+    "specialist_id": "ortools",
+    "authority": "pure",
+    "operation_id": "solve_knap2_token",
+    "input": {
+      "name": "problem",
+      "kind": "token",
+      "grammar": "^knap2_v1_([0-9]{1,4})_w1_([0-9]{1,4})_v2_([0-9]{1,4})_w2_([0-9]{1,4})_cap_([0-9]{1,5})_k_([0-2])$",
+      "semantics": "choose exactly k binary items under capacity maximizing total value"
+    },
+    "result_kind": "token",
+    "result_examples": [
+      "opt_x1_1_x2_0_value_8_weight_5",
+      "infeasible"
+    ]
+  },
+  "bounds": {
+    "value_max": 4095,
+    "weight_max": 4095,
+    "capacity_max": 8190,
+    "k_values": [
+      0,
+      1,
+      2
+    ]
+  },
+  "determinism": [
+    "single worker",
+    "fixed random seed",
+    "objective = total_value*4 + x1*2 + x2 for deterministic tie-break while preserving primary value objective"
+  ],
+  "safety": [
+    "no arbitrary OR-Tools model, Python code or executable expression",
+    "malformed or out-of-bound problem tokens fail before optimizer invocation",
+    "unknown operation fails in the generic specialist registry before provider dispatch",
+    "optimizer result is independently rechecked for cardinality, capacity, value and weight before acceptance",
+    "provider adds no shell, network, file, memory-write, side-effect or confirmation-token authority"
+  ],
+  "provenance": [
+    "source_id=ortools.local",
+    "source_revision=ortools-<version>",
+    "record_id=<canonical problem token>"
+  ],
+  "promotion_rule": "preserve all 379 v1.7 tests + deterministic optimal/infeasible vectors + malformed/out-of-bound fail-closed cases + optimizer-call accounting + wrapper benchmark + generic contract compatibility",
+  "acceptance": {
+    "reference_conformance": "397/397 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "direct_ortools_provider_median_ns": 599400,
+      "cached_specialist_ortools_median_ns": 670800,
+      "wrapper_overhead_ns": 71400,
+      "wrapper_overhead_percent": 11.91
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.ortoolsvector",
+      "request_id": "306e172c8f3bb1d53938c9a9da1f56294d3393035e13faf5b29c19b4a67300b5",
+      "result_id": "07fb7fd3f11b5fe6982db3a033d624d1bf3aee2cbfcb5f97e0aa4bb2b7086d6a",
+      "value": "opt_x1_1_x2_0_value_8_weight_5",
+      "summary": "5/5 PASS",
+      "cold_launch_ms": 274,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

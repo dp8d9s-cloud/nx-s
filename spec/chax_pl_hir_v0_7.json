@@ -1,0 +1,54 @@
+{
+  "schema_version": "chax.pl.hir.v0.7.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.6.draft1",
+  "purpose": "canonical optimized PlanID and compiled-plan cache for repeated work",
+  "identity": {
+    "source_key": "SHA-256(canonical HIR + compatibility metadata)",
+    "plan_id": "SHA-256(canonical optimized CXP1 + compatibility metadata)",
+    "registry_fingerprint": "SHA-256(canonical JSON form of chax_v3_registry.json)"
+  },
+  "compatibility_metadata": [
+    "plan schema version",
+    "HIR/optimizer schema version",
+    "CXP package magic/version",
+    "CXM module magic/version",
+    "CXB bytecode magic/version",
+    "CXD typed-data magic/version",
+    "canonical capability-registry fingerprint"
+  ],
+  "cache_rules": [
+    "warm SourceKey hit returns byte-identical optimized CXP1 without HIR validation/lowering/optimization",
+    "PlanID lookup never bypasses runtime decoder/verifier/capability checks",
+    "compatibility metadata changes rekey SourceKey and PlanID",
+    "cache entries are immutable",
+    "cache lookup and storage add zero capability authority",
+    "no VM opcode is added"
+  ],
+  "bootstrap_scope": "in-memory compiler cache plus portable immutable CompiledPlan record",
+  "promotion_rule": "deterministic identity + compatibility invalidation + warm-hit compiler bypass + benchmarked cold-vs-warm latency + Reference VM parity + isolated Android cached-plan acceptance",
+  "acceptance": {
+    "reference_conformance": "192/192 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "cold_compile_median_ns": 1643700,
+      "warm_source_key_median_ns": 79500,
+      "direct_plan_id_median_ns": 600,
+      "warm_speedup_x": 20.68,
+      "direct_plan_id_speedup_x": 2739.5,
+      "package_bytes": 194,
+      "estimated_cache_storage_bytes": 853
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.plancache",
+      "battery_before_after": 87,
+      "plan_id": "f87aac18831957df329b23180185684c1a818b85b647b99012fd627671a468f0",
+      "cache_loads": 1,
+      "same_byte_array": true,
+      "execution_calls16": 2,
+      "summary": "3/3 PASS",
+      "cold_launch_ms": 305,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

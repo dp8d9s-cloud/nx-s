@@ -1,0 +1,9 @@
+{
+  "extension": "chax_pl_isa_v2_13_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_12_extension",
+  "new_opcodes": {
+    "0x6C": {"name": "CALL_IND", "nx_s_item": "clv<argc>", "semantics": "call the function whose id is on the stack (below it: the arguments). Unknown id or argc mismatch traps. Push a function id with f<id>."}
+  },
+  "imports": "nxasm: `use:min,max` pulls stdlib sections into the module (skipped if already defined); `cl@min.2` calls a stdlib function by name with argc checked against the registry. Names: min(10,2) max(11,2) clamp(12,3) prng(13,1)."
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": "chax.game_hir.g3.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded higher-level game HIR compiler that deterministically lowers reusable typed game constructs into accepted G2 RichActionDefinition",
+  "root": {
+    "required": [
+      "schema_version",
+      "stage",
+      "player",
+      "platforms",
+      "hazards",
+      "checkpoints",
+      "collectibles",
+      "enemies",
+      "audio"
+    ],
+    "unknown_fields": "reject"
+  },
+  "constructs": {
+    "STAGE": "world/camera/goal and floor configuration",
+    "PLAYER": "spawn/physics/combat/animation configuration",
+    "PLATFORM": "static or verified ping-pong moving platform",
+    "HAZARD": "bounded hazard rectangle",
+    "CHECKPOINT": "bounded checkpoint and respawn rectangle",
+    "COLLECTIBLE": "bounded collectible rectangle/value",
+    "ENEMY": "enemy entity using a registry-known verified template",
+    "AUDIO": "declarative SAFE_TOKEN cue IDs only"
+  },
+  "verified_templates": {
+    "enemy": [
+      "walker_basic_v1"
+    ],
+    "platform_motion": [
+      "static_v1",
+      "ping_pong_v1"
+    ]
+  },
+  "determinism": [
+    "all HIR lists canonicalize lexically by id",
+    "same semantic HIR produces the same canonical HIR payload and HIR ID",
+    "same HIR ID produces byte-identical lowered G2 JSON",
+    "lowered G2 document must validate through existing validate_richer_action",
+    "lowered G2 ActionID is deterministic and included in compiler result"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "compiler_is_pure": true,
+    "forbidden": [
+      "eval",
+      "exec",
+      "dynamic_import",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "raw_engine_script",
+      "arbitrary_resource_path",
+      "arbitrary_audio_path",
+      "native_code"
+    ]
+  },
+  "bootstrap_limits": {
+    "enemy_count": 1,
+    "platform_count_max": 64,
+    "hazard_count_max": 64,
+    "checkpoint_count_max": 32,
+    "collectible_count_max": 128
+  },
+  "acceptance": {
+    "focused_tests": "16/16 PASS",
+    "full_chax_pl_discovery": "595/595 PASS",
+    "canonical_hir_id": "1251f440e718baaba99a56093aef0fcc46673e1eb2d3cb392f61516ee4e356ce",
+    "canonical_action_id": "86f7b2714d7e0f1cc7f173dd77412764828e49b30e0b834745bb6e899f317b96",
+    "lowered_g2_validation": "accepted_canonical_g2_action_id_reproduced",
+    "canonical_hir_json_sha256": "84f7343464e671f3a018b413639e35e60ddc11a076608350030eb2f2068b2bad",
+    "canonical_lowered_g2_json_sha256": "848ff04f07dbd90fe6e4c1947de1ca8eb3cf17ca1a487c361bbc59b892ecbaf0"
+  }
+}

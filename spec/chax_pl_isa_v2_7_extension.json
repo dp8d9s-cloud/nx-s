@@ -1,0 +1,18 @@
+{
+  "extension": "chax_pl_isa_v2_7_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_6_extension",
+  "new_opcodes": {
+    "0x54": {"name": "LIST_SORT", "operands": ["reg", "reg"], "nx_s_item": "sort",
+      "semantics": "dst = ascending sorted copy of an int list. Any non-int element traps."},
+    "0x55": {"name": "TEXT_SPLIT", "operands": ["reg", "reg", "reg"], "nx_s_item": "split",
+      "semantics": "dst = list of TEXT parts of TEXT split by separator TEXT. Empty separator traps; more than 4096 parts traps."}
+  },
+  "new_capabilities": {
+    "7/2": {"name": "HOST_RANDOM", "call_pattern": "7 2 cap0 val",
+      "semantics": "Returns a host-provided non-negative random int. Non-deterministic by design; hosts that need reproducibility simply do not grant it."},
+    "7/3": {"name": "HOST_TIME", "call_pattern": "7 3 cap0 val",
+      "semantics": "Returns host unix time in seconds."}
+  },
+  "rationale": "AI-generated programs constantly re-derive sorting and splitting by hand (slow, error-prone); both are now single verified ops. Randomness and time stay outside the language as opt-in host capabilities, keeping the core deterministic and the authority boundary intact."
+}

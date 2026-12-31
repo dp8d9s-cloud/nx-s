@@ -1,0 +1,93 @@
+{
+  "schema_version": "chax.game_build_loop.g6.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded versioned self-improving game build-loop orchestration over accepted G5/G4/G3 without authority widening",
+  "input": {
+    "authored_game_kind": "validated_AuthoredGamePlan",
+    "required": [
+      "schema_version",
+      "loop_name",
+      "max_iterations",
+      "min_quality_score",
+      "stop_on_goal",
+      "patch_policy",
+      "playtest_plan"
+    ],
+    "unknown_fields": "reject",
+    "max_iterations_range": [1, 8],
+    "min_quality_score_range": [0, 100],
+    "patch_policy": ["g5_proposal_only_v1"]
+  },
+  "revision": {
+    "immutable": true,
+    "fields": [
+      "revision_id",
+      "parent_revision_id",
+      "diff_id",
+      "hir_id",
+      "action_id",
+      "authoring_id",
+      "playtest_evidence_id",
+      "quality_score",
+      "outcome",
+      "accepted"
+    ],
+    "canonical_hir_snapshot_retained": true,
+    "rollback_by_parent_revision": true
+  },
+  "patch": {
+    "source": "accepted_G5_repair_proposal_only",
+    "allowed_targets": [
+      "player.move_speed",
+      "player.invulnerability_ticks",
+      "platforms.platform_01.phase_ticks"
+    ],
+    "operations": [
+      "increase_bounded",
+      "adjust_bounded"
+    ],
+    "compile_before_playtest": true,
+    "auto_expand_allowlist": false
+  },
+  "selection": {
+    "candidate_must_not_replace_best_on_score_tie_or_regression": true,
+    "strict_score_improvement_required": true,
+    "goal_terminates_when_stop_on_goal": true,
+    "quality_threshold_terminates": true,
+    "no_proposal_terminates": true,
+    "invalid_patch_terminates": true,
+    "no_improvement_terminates": true,
+    "iteration_budget_terminates": true
+  },
+  "determinism": [
+    "same base authored game and loop plan produce the same LoopPlanID",
+    "same patch produces the same DiffID and candidate RevisionID",
+    "history order is deterministic",
+    "RunID hashes the canonical ordered revision history",
+    "rollback returns the exact retained parent canonical HIR snapshot"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "patches_G3_data_only": true,
+    "forbidden": [
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code",
+      "authority_allowlist_expansion"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "19/19 PASS",
+    "full_chax_pl_discovery": "651/651 PASS",
+    "canonical_loop_plan_id": "5acad23078cad83130a169f35a8070a2021a15697d386cc7d804eb5b605f16aa",
+    "canonical_run_id": "69fae8adbf75e7542137124cf9cb70f50409b91f9cee4dcbfe63f8f86a0698f8",
+    "canonical_best_revision_id": "881c9cf76ae64bbd8dd90022fc2716067a0dbb6d0bb7ddabf91426e5950ed404",
+    "canonical_termination": "goal_reached",
+    "canonical_revision_count": 1
+  }
+}

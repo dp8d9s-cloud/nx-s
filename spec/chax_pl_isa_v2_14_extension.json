@@ -1,0 +1,9 @@
+{
+  "extension": "chax_pl_isa_v2_14_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_13_extension",
+  "new_opcodes": {
+    "0x6D": {"name": "TEXT_REGEX_FIND", "nx_s_item": "rxf", "semantics": "leftmost match start (code-point index) of pattern in text, or -1."}
+  },
+  "engine": "Thompson NFA simulation (tools/nxregex.py, ported in nxs.mjs): parallel state tracking, no backtracking — matching is O(text x states), so ReDoS is impossible by construction. Subset grammar: literals, '.', classes, escapes \\d \\w \\s (+negations), ^ $, groups, alternation, quantifiers * + ? {n} {n,} {n,m} (<=1000). No backreferences or lookarounds; anything outside the subset is a compile error and traps. Pattern <= 128 chars, compiled size capped."
+}

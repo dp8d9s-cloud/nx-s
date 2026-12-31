@@ -1,0 +1,342 @@
+{
+  "schema_version": "fold.tool_registry.v1.1",
+  "status": "runtime_foundation",
+  "default_policy": "deny",
+  "rules": {
+    "raw_shell": "forbidden",
+    "unknown_capability": "blocked",
+    "side_effect_requires_confirmation": true,
+    "future_capability_executable": false
+  },
+  "capabilities": [
+    {
+      "id": "device.adb_status",
+      "effect": "read",
+      "capability": "DEVICE_READ",
+      "executor": "chax_pc",
+      "deployed": true,
+      "normal_auto_route": true,
+      "confirmation": "none",
+      "chax_action": "14",
+      "args": [
+        {
+          "name": "device",
+          "type": "device_id",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "device.foreground.read",
+      "effect": "read",
+      "capability": "DEVICE_READ",
+      "executor": "local_android",
+      "fallback_executors": [
+        "chax_pc"
+      ],
+      "deployed": true,
+      "normal_auto_route": true,
+      "confirmation": "none",
+      "chax_action": "15",
+      "args": []
+    },
+    {
+      "id": "device.basic_state.read",
+      "effect": "read",
+      "capability": "DEVICE_READ",
+      "executor": "local_android",
+      "fallback_executors": [
+        "chax_pc"
+      ],
+      "deployed": true,
+      "normal_auto_route": true,
+      "confirmation": "none",
+      "chax_action": "16",
+      "args": []
+    },
+    {
+      "id": "device.display_state.read",
+      "effect": "read",
+      "capability": "DEVICE_READ",
+      "executor": "local_android",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": true,
+      "confirmation": "none",
+      "chax_action": "17",
+      "args": []
+    },
+    {
+      "id": "device.bluetooth_state.read",
+      "effect": "read",
+      "capability": "DEVICE_READ",
+      "executor": "local_android",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": true,
+      "confirmation": "none",
+      "chax_action": "18",
+      "args": []
+    },
+    {
+      "id": "pc.executor.health",
+      "effect": "read",
+      "capability": "PC_READ",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.capabilities",
+      "effect": "read",
+      "capability": "PC_READ",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.ui_windows",
+      "effect": "read",
+      "capability": "PC_READ",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.browser_chrome_observe",
+      "effect": "read",
+      "capability": "PC_READ",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.app_activate_chrome",
+      "effect": "side_effect",
+      "capability": "PC_UI_ACTIVATE_CHROME",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.browser_chrome_reload",
+      "effect": "side_effect",
+      "capability": "PC_BROWSER_CHROME_RELOAD",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.desktop_session_v1",
+      "effect": "side_effect",
+      "capability": "PC_DESKTOP_SESSION",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "pc.executor.owner_command_v1",
+      "effect": "side_effect",
+      "capability": "PC_OWNER_COMMAND",
+      "executor": "pc_remote",
+      "fallback_executors": [],
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "chax_action": "",
+      "args": []
+    },
+    {
+      "id": "app.open_registered",
+      "effect": "side_effect",
+      "capability": "APP_OPEN_REGISTERED",
+      "executor": "chax_local",
+      "deployed": true,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "chax_action": "01",
+      "args": [
+        {
+          "name": "app_id",
+          "type": "registered_app_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "tasker.perform_task",
+      "effect": "side_effect",
+      "capability": "TASKER_EXEC",
+      "executor": "tasker",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "args": [
+        {
+          "name": "task_id",
+          "type": "registered_task_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "pc.powershell.registered",
+      "effect": "side_effect",
+      "capability": "PC_EXEC_REGISTERED",
+      "executor": "pc",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "args": [
+        {
+          "name": "command_id",
+          "type": "registered_command_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "pc.adb_transport.rollback",
+      "effect": "side_effect",
+      "capability": "PC_TRANSPORT_MUTATION",
+      "executor": "pc",
+      "fallback_executors": [],
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "args": [
+        {
+          "name": "operation_id",
+          "type": "registered_operation_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "pc.adb_transport.recover",
+      "effect": "side_effect",
+      "capability": "PC_TRANSPORT_MUTATION",
+      "executor": "pc",
+      "fallback_executors": [],
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "args": [
+        {
+          "name": "operation_id",
+          "type": "registered_operation_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "quantum.simulate",
+      "effect": "read",
+      "capability": "QUANTUM_SIMULATE",
+      "executor": "quantum",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "args": [
+        {
+          "name": "experiment_id",
+          "type": "registered_experiment_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "quantum.benchmark",
+      "effect": "read",
+      "capability": "QUANTUM_BENCHMARK",
+      "executor": "quantum",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "args": [
+        {
+          "name": "benchmark_id",
+          "type": "registered_benchmark_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "quantum.run_real",
+      "effect": "side_effect",
+      "capability": "QUANTUM_QPU_EXEC",
+      "executor": "quantum",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "required",
+      "hardware_gate": true,
+      "args": [
+        {
+          "name": "experiment_id",
+          "type": "registered_experiment_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "quantum.job_status",
+      "effect": "read",
+      "capability": "QUANTUM_READ",
+      "executor": "quantum",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "args": [
+        {
+          "name": "job_id",
+          "type": "opaque_job_id",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "quantum.result",
+      "effect": "read",
+      "capability": "QUANTUM_READ",
+      "executor": "quantum",
+      "deployed": false,
+      "normal_auto_route": false,
+      "confirmation": "none",
+      "args": [
+        {
+          "name": "job_id",
+          "type": "opaque_job_id",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

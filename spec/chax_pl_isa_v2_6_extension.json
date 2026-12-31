@@ -1,0 +1,14 @@
+{
+  "extension": "chax_pl_isa_v2_6_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_5_extension",
+  "new_opcodes": {
+    "0x51": {"name": "TEXT_LEN", "operands": ["reg", "reg"], "nx_s_item": "tlen",
+      "semantics": "dst = code-point length of TEXT. Non-TEXT traps."},
+    "0x52": {"name": "TEXT_CHAR", "operands": ["reg", "reg", "reg"], "nx_s_item": "tchar",
+      "semantics": "dst = code point (u64) of TEXT[idx]. idx outside [0, len) traps."},
+    "0x53": {"name": "TEXT_SLICE", "operands": ["reg", "reg", "reg", "reg"], "nx_s_item": "tslice",
+      "semantics": "dst = TEXT[lo:hi] as TEXT. Requires 0 <= lo <= hi <= len, else traps. No silent clamping."}
+  },
+  "rationale": "Until now TEXT was write-only (build and join, never inspect). Parsing, validation and text games need bounded inspection; strict traps keep the fail-closed contract."
+}

@@ -1,0 +1,66 @@
+{
+  "schema_version": "chax.godot_android_persistence_probe.g7.v0.13",
+  "status": "fold8_persistence_accepted_cleaned_not_deployed",
+  "purpose": "isolated Fold 8 acceptance-only persistent save/load probe using the accepted fixed-slot phase-8 adapter",
+  "package": {
+    "package_id": "com.kenta.chax.g7game.persistprobe",
+    "application_name": "CHA-X G7 Persist Probe",
+    "version_code": 13,
+    "version_name": "0.13.0",
+    "abi": ["arm64-v8a"],
+    "permissions": []
+  },
+  "persistence": {
+    "adapter_sha256": "b9f7e8b1cbb273d6b39dc254f094cd3e298ac13a0d8a0914415f02cad6d2f130",
+    "allowed_slots": ["slot_1", "slot_2", "slot_3"],
+    "probe_slot": "slot_1",
+    "fixed_paths": [
+      "user://chax_g7_save_slot_1.json",
+      "user://chax_g7_save_slot_2.json",
+      "user://chax_g7_save_slot_3.json"
+    ],
+    "world_id": "cd6064a24cdaf100915d2e25da73cc1d22f71b336c81aa1a09f622e4257e3f8a",
+    "save_state_id": "7e0d42b52e1f83c960167cb0d895aecd6e492ae404938200da72cae773be3bd0",
+    "payload_id": "5d65cbdd8c74b514c161b8c8ff313bf9cda1166511622f2fcdda04c616917da6",
+    "checkpoint": "checkpoint_01",
+    "score": 654
+  },
+  "sequence": [
+    "require slot_1 absent for first execution",
+    "instantiate accepted world runtime",
+    "goal_reached -> Stage 2",
+    "record checkpoint_01 / score 654",
+    "save slot_1 and verify SaveStateID/PayloadID",
+    "boss_defeated -> Stage 3",
+    "load slot_1",
+    "restore accepted world runtime to Stage 2",
+    "verify unlocks Stage1+Stage2 / checkpoint_01 / score 654 / SaveStateID",
+    "retain canonical slot_1 as an inter-process one-run guard",
+    "emit exactly one evidence line and exit",
+    "host force-stops fixture, reads/verifies canonical slot_1 JSON, deletes the fixed slot_1 path, then uninstalls fixture"
+  ],
+  "authority": {
+    "acceptance_only": true,
+    "adds_external_authority": false,
+    "network_permission": false,
+    "arbitrary_path": false,
+    "filesystem_write_scope": "three_fixed_user_slots_only",
+    "probe_uses_only_slot_1": true,
+    "process_spawn": false,
+    "shell": false,
+    "production_package_mutation": false
+  },
+  "acceptance": {
+    "focused_tests": "16/16 PASS",
+    "full_chax_pl_discovery": "897/897 PASS",
+    "probe_shape_id": "91d175f2f33066044c6cdb7a258ed5ca84d9ebb59588aa0a6a2319841eca498a",
+    "probe_script_sha256": "e4f507f2a6ea88143bce1a1323d624f5cfe94ad6d96f7094c1ed9a8230dcbd7e",
+    "probe_scene_sha256": "68dc60b322aebd5e384b008c8b91e4dc6b052cf6f32e2198660f5b648d8c90c7",
+    "export_preset_sha256": "e561f61560da86e1307f28ea2a1bd7f9e59763a1224015c2b97c8fe992f73609",
+    "apk_sha256": "2a728fbe70ab24dc2038f0a70ba7cc43498c9b2c92300db6713b269131dd0bd7",
+    "device_evidence_id": "1005bbf4488aa67cff5f45f98ede9bef8b931272b9dc8a2bd2d92dccab32c897",
+    "slot_cleanup": "accepted",
+    "production_before_after_equal": true,
+    "fold8_persistence_gate": "accepted"
+  }
+}

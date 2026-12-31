@@ -1,0 +1,102 @@
+{
+  "schema_version": "chax.game_ir.g2.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded deterministic richer-action typed layer above accepted G1 scrolling-stage IR",
+  "layering": "CHA-X/PL -> G2 richer-action typed IR -> accepted G1 scrolling-stage IR -> trusted Engine Bridge -> native engine",
+  "root": {
+    "required": [
+      "schema_version",
+      "stage",
+      "combat",
+      "player_animations",
+      "enemy_state_machines",
+      "audio_events"
+    ],
+    "unknown_fields": "reject"
+  },
+  "combat": {
+    "required": [
+      "max_health",
+      "invulnerability_ticks",
+      "hurt_knockback_x",
+      "hurt_knockback_y",
+      "stomp_bounce_speed",
+      "stomp_damage"
+    ],
+    "rule": "all values are bounded nonnegative/positive integers; no float gameplay state"
+  },
+  "player_animations": {
+    "required": ["idle", "run", "jump", "fall", "hurt"],
+    "rule": "values are SAFE_TOKEN declarative animation IDs only"
+  },
+  "enemy_state_machine": {
+    "max": 32,
+    "required": [
+      "id",
+      "enemy",
+      "initial_state",
+      "events",
+      "states",
+      "transitions"
+    ],
+    "state_required": [
+      "id",
+      "animation",
+      "move_speed",
+      "contact_damage",
+      "stompable"
+    ],
+    "transition_required": [
+      "from_state",
+      "event",
+      "to_state"
+    ],
+    "rules": [
+      "enemy references exactly one G1/base enemy entity",
+      "one state machine per enemy",
+      "state/event IDs are SAFE_TOKEN and unique within machine",
+      "initial_state references a declared state",
+      "transitions reference declared source/destination states and declared events",
+      "duplicate transition keys (from_state,event) are rejected",
+      "state/transition/event counts are bounded"
+    ]
+  },
+  "audio_event": {
+    "max": 64,
+    "required": ["event", "kind", "cue"],
+    "kind": ["sfx", "music"],
+    "rules": [
+      "event and cue are SAFE_TOKEN declarative IDs",
+      "event IDs are globally unique in audio_events",
+      "no resource path or executable audio command is accepted"
+    ]
+  },
+  "determinism": [
+    "G2 identity pins canonical accepted G1 StageID",
+    "enemy machines canonicalize lexically by machine id",
+    "machine events/states/transitions canonicalize deterministically",
+    "audio events canonicalize lexically by event id",
+    "input list order cannot change ActionID",
+    "ActionID is SHA-256 with domain separation over StageID plus canonical validated G2 data"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "trusted_engine_code_static": true,
+    "forbidden": [
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_audio_path",
+      "arbitrary_native_code",
+      "network",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "16/16 PASS",
+    "full_chax_pl_discovery": "553/553 PASS",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_action_id": "86f7b2714d7e0f1cc7f173dd77412764828e49b30e0b834745bb6e899f317b96",
+    "trusted_godot_bridge_gate": "pending"
+  }
+}

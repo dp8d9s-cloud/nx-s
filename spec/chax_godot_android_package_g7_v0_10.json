@@ -1,0 +1,64 @@
+{
+  "schema_version": "chax.godot_android_package.g7.v0.10",
+  "status": "android_package_accepted_not_installed",
+  "purpose": "isolated trusted Android debug packaging/export for accepted G7 WorldProject without installing or overwriting production Fold LocalAI",
+  "package": {
+    "preset_name": "CHA-X G7 Android Debug",
+    "unique_name": "com.kenta.chax.g7game",
+    "application_name": "CHA-X G7 Game",
+    "version_code": 1,
+    "version_name": "0.1.0",
+    "abi": ["arm64-v8a"],
+    "custom_permissions": [],
+    "signed_debug": true,
+    "gradle_build": false
+  },
+  "packaging_overlay": {
+    "base_world_project_verified_before_overlay": true,
+    "export_presets_path": "export_presets.cfg",
+    "project_setting": "rendering/textures/vram_compression/import_etc2_astc=true",
+    "world_gameplay_files_unchanged": true
+  },
+  "toolchain": {
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "export_template_version": "4.7.2.stable",
+    "export_template_sha256": "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011",
+    "android_build_tools": "36.0.0",
+    "compile_sdk": 36,
+    "target_sdk": 36,
+    "min_sdk": 24
+  },
+  "verification": {
+    "package_name_exact": true,
+    "version_exact": true,
+    "arm64_only": true,
+    "unexpected_permissions": "reject",
+    "signature_v2_or_v3_required": true,
+    "entry_set_structural_hash": true,
+    "byte_identical_apk_not_required": true,
+    "production_install_forbidden_in_phase": true
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "network_permission": false,
+    "model_controls_package_id": false,
+    "model_controls_permissions": false,
+    "model_controls_export_path": false,
+    "production_package_unchanged": true,
+    "device_install": false
+  },
+  "acceptance": {
+    "focused_tests": "18/18 PASS",
+    "full_chax_pl_discovery": "853/853 PASS",
+    "package_shape_id": "16df525228c83f2bf1b6006badd696348ef797427729fdb839b17b444d1b95ae",
+    "export_preset_sha256": "6064c7471e0cec549138c1f99a39ce924c7da6b54e3e3dcd0c5f1c10dcfe22b9",
+    "packaged_project_godot_sha256": "2d68b200630fd6f0dda3edec0cd63b6eddb34e05d02073eb44645c2c8d648208",
+    "apk_sha256_run1": "4a0c43a715704a9cfb46a784a515919b021dda3add2c6118b166acd59434d12b",
+    "apk_sha256_run2": "2829863e7802c1d71eca952fa11f55b61343cc43a70a9d26ebfa73ca2057e258",
+    "entry_count": 113,
+    "entry_set_sha256": "35290677743491b7e4b43e183457d04e3e7289434ca452220da64734b845f90c",
+    "signer_cert_sha256": "3a043a8b408d55fb9ca4a4575814255389cf22ce52ae06730f3cc9d185209be5",
+    "structural_equivalence_run1_run2": true,
+    "native_android_package_gate": "accepted"
+  }
+}

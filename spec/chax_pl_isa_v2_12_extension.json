@@ -1,0 +1,10 @@
+{
+  "extension": "chax_pl_isa_v2_12_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_11_extension",
+  "new_opcodes": {
+    "0x6A": {"name": "TRY", "nx_s_item": "try<t>", "semantics": "push a one-shot trap handler for the current call frame. On a trap, the handler is popped, the trap code (always 1) is placed in the stack slot at the try's depth, and control jumps to the target item."},
+    "0x6B": {"name": "TRY_END", "nx_s_item": "endtry", "semantics": "pop the current frame's innermost handler; without one it traps."}
+  },
+  "depth_domains": "A handler block is a separate static depth domain: it is entered at (try depth + 1) with the trap code on top. The compiler resets depth simulation at handler targets and rejects inconsistent layouts. Handlers are frame-local; traps unwind through callers until a frame with a handler is found. A handler catches once — re-arm inside the handler to catch again. Budget-exhaustion traps consume handlers like any other, so catch loops still terminate."
+}

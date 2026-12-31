@@ -1,0 +1,108 @@
+{
+  "schema_version": "chax.game_sprite_fx.g7.v0.17",
+  "status": "fold8_sprite_fx_accepted_cleaned_not_deployed",
+  "purpose": "typed original sprite/animation-atlas and bounded depth/lighting/post-FX profile above accepted G7 phase-16 continuity",
+  "base_continuity_profile_id": "609467518bda1164a20776c4befcff8f8c7764d6be9aebc347deda65f0837ce2",
+  "sprite_fx": {
+    "profile_id": "moonlit_atlas_fx_v1",
+    "provenance": "procedural_original_v1",
+    "player": {
+      "atlas_id": "forest_runner_atlas_v1",
+      "frame_size": [64, 96],
+      "state_frames": {
+        "player_idle": [0, 1],
+        "player_run": [2, 3, 4, 5],
+        "player_jump": [6],
+        "player_fall": [7],
+        "player_hurt": [1]
+      },
+      "state_fps": {
+        "player_idle": 3,
+        "player_run": 10,
+        "player_jump": 1,
+        "player_fall": 1,
+        "player_hurt": 4
+      }
+    },
+    "enemy": {
+      "atlas_id": "thorn_guard_atlas_v1",
+      "frame_size": [64, 64],
+      "state_frames": {
+        "patrol": [0, 1],
+        "chase": [2, 3],
+        "defeated": [4, 5]
+      },
+      "state_fps": {
+        "patrol": 4,
+        "chase": 7,
+        "defeated": 2
+      }
+    },
+    "foreground": {
+      "profile_id": "canopy_depth_v1",
+      "max_nodes": 8,
+      "parallax_ratio": 0.12,
+      "stage_motifs": {
+        "g1_stage_01": "fern_arch_foreground_v1",
+        "g1_stage_02": "thorn_column_foreground_v1",
+        "g1_stage_03": "summit_crystal_foreground_v1"
+      }
+    },
+    "lighting": {
+      "profile_id": "moon_glow_fx_v2",
+      "max_point_lights": 2,
+      "player_light_energy": 0.42,
+      "player_light_scale": 1.8,
+      "ambient_modulate_alpha": 0.08
+    },
+    "post_fx": {
+      "profile_id": "soft_vignette_rays_v1",
+      "vignette_edge_count": 4,
+      "light_ray_count": 3,
+      "max_overlay_alpha": 0.16
+    },
+    "caps": {
+      "max_atlases": 2,
+      "max_total_frames": 14,
+      "max_foreground_nodes": 8,
+      "max_point_lights": 2,
+      "max_post_fx_nodes": 7
+    }
+  },
+  "authority": {
+    "presentation_only": true,
+    "adds_gameplay_authority": false,
+    "filesystem": false,
+    "network": false,
+    "process": false,
+    "shell": false,
+    "raw_code_from_profile": false,
+    "arbitrary_asset_path": false,
+    "may_emit_gameplay_event": false
+  },
+  "acceptance": {
+    "sprite_fx_profile_id": "46b511f3626ec4a2d837932f035829492fd5d89d562dd04d7e720389a272fd6f",
+    "sprite_fx_shape_id": "40ede1d0145773d0cdf2df1e52c02ae98c55c63d9a9551d03c85a0abcabe9381",
+    "runner_atlas_sha256": "a2a093062ffd96f2ea71c45966ec3bc1a4d1212e0226c7e564f5444c723e7294",
+    "enemy_atlas_sha256": "28d3f2d80a4c8901814a5844580c062cf07985b7e25946fe25e85db5a9d34a5c",
+    "sprite_fx_script_sha256": "9435186bdd1dd4527161b29c347ae28164d09ef87c853d3e7fe0a6adba8d0c9d",
+    "sprite_fx_profile_json_sha256": "d9796eafa0dda2e076e9ab9ce347e02b17e398f32e46f66c819d0448ab24c5b1",
+    "patched_scene_sha256": "aca64a78477e51bbeb5fcdef769aa6f849953ab65c1df53300a20d126b1d25a4",
+    "packaged_project_sha256": "2d68b200630fd6f0dda3edec0cd63b6eddb34e05d02073eb44645c2c8d648208",
+    "export_preset_sha256": "3f211a3cc879396f7a556706ecb31d4a2ed10c846ef5c73c520149a3f00204b3",
+    "apk_sha256": "393d0a468640c2a9c92bbc83cb5570fb98e1c8b555b86ac067610b9b257f2888",
+    "screenshot_sha256": "c75a8f5e528c0d18d13d7b29e4673db96c9c27e99506e67cf7766695cc0c06b4",
+    "ready_line": "CHAX_G7_SPRITE_FX_READY|profile=46b511f3626ec4a2d837932f035829492fd5d89d562dd04d7e720389a272fd6f|runner=forest_runner_atlas_v1|enemy=thorn_guard_atlas_v1|foreground=8|lights=2|postfx=7|status=PASS",
+    "performance_line": "CHAX_G7_SPRITE_FX_PERF|frames=180|avg_fps=109.3|p95_ms=8.3|min_fps=30.0|max_p95_ms=50.0|status=PASS",
+    "device_evidence_id": "ebd1a955ced5463064a8356d069a819c2031811b629fb7542cdbe819dd002b54",
+    "production_version_code": 57,
+    "production_version_name": "0.9.14",
+    "production_before_after_equal": true,
+    "requested_permissions": false,
+    "fixture_removed": true,
+    "focused_tests": "53/53 PASS",
+    "full_chax_pl_discovery": "1048/1048 PASS",
+    "godot_gate": "accepted",
+    "fold8_gate": "accepted"
+  }
+}

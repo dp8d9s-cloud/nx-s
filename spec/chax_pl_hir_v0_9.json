@@ -1,0 +1,82 @@
+{
+  "schema_version": "chax.pl.hir.v0.9.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.8.draft1",
+  "purpose": "deterministic Plan Invocation Envelope with DAG validation and result/capability correlation",
+  "envelope": {
+    "fields": [
+      "request_id:SAFE_TOKEN",
+      "parent_request_id:SAFE_TOKEN|null",
+      "nodes:INVOCATION_NODE[1..128]"
+    ],
+    "identity": "SHA-256(canonical envelope JSON)"
+  },
+  "invocation_node": {
+    "fields": [
+      "node_id:SAFE_TOKEN",
+      "plan_id:lowercase_sha256_hex",
+      "args:(u64|SAFE_TOKEN)[0..32]",
+      "dependencies:SAFE_TOKEN[0..127]"
+    ]
+  },
+  "validation": [
+    "duplicate node IDs fail before execution",
+    "duplicate/self/unknown dependencies fail before execution",
+    "cycles fail before execution",
+    "unknown PlanID fails before execution",
+    "node args are validated against resolved PlanID schema before execution",
+    "all validation completes before the first capability call"
+  ],
+  "scheduling": [
+    "v0.9 is sequential only",
+    "dependencies are topologically ordered",
+    "when multiple nodes are ready, lexical node_id order is authoritative",
+    "input node order does not affect canonical identity or execution order"
+  ],
+  "correlation": [
+    "each node result carries request_id, node_id, PlanID and execution index",
+    "each capability trace carries request_id, node_id, call index, namespace/action, args and result metadata",
+    "capability checks execute on every node invocation"
+  ],
+  "parallelism": "not enabled in v0.9; benchmark sequential DAG baseline first",
+  "lowering_target": "existing v0.8 InvocationPlan + existing VM/runtime",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "209 prior tests preserved + deterministic identity + fail-closed DAG validation + correlated result/trace + sequential benchmark + isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "232/232 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "nodes": 8,
+      "direct_sequential_median_ns": 132900,
+      "dag_sequential_median_ns": 266900,
+      "threadpool_4_workers_median_ns": 280100,
+      "dag_overhead_vs_direct": 2.008,
+      "threadpool_speedup_vs_dag": 0.953,
+      "parallel_promotion": false,
+      "policy": "keep deterministic sequential scheduler",
+      "package_cache_misses": 1,
+      "package_cache_hits": 25615
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.dag",
+      "plan_id": "f98afc6f6f5971633350963b30fb1fb0498a64c4f4dbb54dbec332570c9c0122",
+      "battery_before_after": 42,
+      "execution_order": [
+        "a",
+        "b",
+        "c"
+      ],
+      "results": [
+        "a:42->43",
+        "b:42->42",
+        "c:42->44"
+      ],
+      "capability_calls16": 3,
+      "cycle_rejected_without_extra_calls": true,
+      "invalid_later_arg_rejected_without_any_partial_execution": true,
+      "summary": "5/5 PASS",
+      "cold_launch_ms": 256,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

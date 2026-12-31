@@ -1,0 +1,120 @@
+{
+  "schema_version": "chax.game_ir.g1.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded deterministic scrolling-stage typed layer above accepted G0 Game IR",
+  "layering": "CHA-X/PL -> G1 scrolling-stage typed IR -> accepted G0 Game IR -> trusted Engine Bridge -> native engine",
+  "base_game": {
+    "schema": "chax.game_ir.g0.v0.1.draft1",
+    "rule": "validated by the accepted G0 validator; G1 StageID pins the resulting base GameID"
+  },
+  "root": {
+    "required": [
+      "schema_version",
+      "base_game",
+      "camera",
+      "moving_platforms",
+      "checkpoints",
+      "hazards",
+      "collectibles"
+    ],
+    "unknown_fields": "reject"
+  },
+  "camera": {
+    "required": [
+      "target",
+      "viewport_width",
+      "viewport_height",
+      "look_ahead",
+      "clamp_margin"
+    ],
+    "rules": [
+      "target is a SAFE_TOKEN referencing an existing base entity",
+      "viewport dimensions are positive integers no larger than the base world",
+      "look_ahead is bounded by half viewport width",
+      "clamp_margin is bounded by half the smaller viewport dimension"
+    ]
+  },
+  "moving_platform": {
+    "max": 32,
+    "required": [
+      "id",
+      "entity",
+      "to_x",
+      "to_y",
+      "period_ticks",
+      "phase_ticks"
+    ],
+    "rules": [
+      "id is a globally unique stage-feature SAFE_TOKEN",
+      "entity references exactly one base solid",
+      "a base solid may back at most one moving platform",
+      "target rectangle remains fully inside world",
+      "period_ticks is 2..100000",
+      "phase_ticks is 0..period_ticks-1"
+    ]
+  },
+  "checkpoint": {
+    "max": 16,
+    "required": [
+      "id",
+      "x",
+      "y",
+      "w",
+      "h",
+      "respawn_x",
+      "respawn_y"
+    ],
+    "rules": [
+      "trigger rectangle remains inside world",
+      "respawn point keeps the base player rectangle inside world"
+    ]
+  },
+  "hazard": {
+    "max": 64,
+    "required": ["id", "x", "y", "w", "h"],
+    "rule": "bounded rectangle fully inside world"
+  },
+  "collectible": {
+    "max": 128,
+    "required": ["id", "x", "y", "w", "h", "value"],
+    "rules": [
+      "bounded rectangle fully inside world",
+      "value is integer 1..1000"
+    ]
+  },
+  "determinism": [
+    "all stage feature IDs are globally unique across moving platforms/checkpoints/hazards/collectibles",
+    "all feature lists canonicalize lexically by feature id",
+    "StageID is SHA-256 with domain separation over base GameID plus canonical validated G1 data",
+    "input list order cannot change StageID"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "trusted_engine_code_static": true,
+    "forbidden": [
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_native_code",
+      "network",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "g1_acceptance_target": [
+    "multi-screen world through base world dimensions larger than viewport",
+    "typed camera follow/look-ahead",
+    "typed moving-platform motion contract",
+    "typed checkpoint and respawn contract",
+    "typed hazards",
+    "typed collectibles",
+    "canonical StageID and exact unknown-field rejection",
+    "trusted Godot bridge support added only after typed contract acceptance"
+  ],
+  "acceptance": {
+    "focused_tests": "14/14 PASS",
+    "full_chax_pl_discovery": "511/511 PASS",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_base_game_id": "21bbe1dbd9be2be2f50a93714e31b86167fd4157f78429464a5c5f60fd6b6959",
+    "trusted_godot_bridge_gate": "pending"
+  }
+}

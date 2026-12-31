@@ -1,0 +1,225 @@
+{
+  "schema_version": "chax.pl.isa.v0.1.draft1",
+  "status": "draft_not_deployed",
+  "bytecode": {
+    "magic": "CXB1",
+    "version": 1,
+    "register_model": "register",
+    "max_registers": 255,
+    "instruction_count": "uleb128",
+    "instruction_encoding": [
+      "opcode:u8",
+      "operand_count:u8",
+      "operands:uleb128[]"
+    ]
+  },
+  "opcode_ranges": {
+    "00-0F": "core_constants_moves",
+    "10-1F": "scalar_arithmetic_compare_conversion",
+    "20-2F": "control_flow",
+    "30-3F": "capability_verify_checkpoint_trap",
+    "40-7F": "reserved",
+    "80-FF": "future_extensions"
+  },
+  "opcodes": [
+    {
+      "code": "00",
+      "name": "NOP",
+      "operands": []
+    },
+    {
+      "code": "01",
+      "name": "U64_CONST",
+      "operands": [
+        "dst_reg",
+        "u64"
+      ]
+    },
+    {
+      "code": "02",
+      "name": "MOV",
+      "operands": [
+        "dst_reg",
+        "src_reg"
+      ]
+    },
+    {
+      "code": "03",
+      "name": "LOAD_CONST",
+      "operands": [
+        "dst_reg",
+        "constant_id"
+      ]
+    },
+    {
+      "code": "10",
+      "name": "I64_ADD",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "11",
+      "name": "I64_SUB",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "12",
+      "name": "I64_MUL",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "13",
+      "name": "I64_DIV",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "14",
+      "name": "I64_EQ",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "15",
+      "name": "I64_LT",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "16",
+      "name": "TOKEN_EQ",
+      "operands": [
+        "dst_reg",
+        "lhs_reg",
+        "rhs_reg"
+      ]
+    },
+    {
+      "code": "17",
+      "name": "TOKEN_TO_U64",
+      "operands": [
+        "dst_reg",
+        "src_reg"
+      ]
+    },
+    {
+      "code": "20",
+      "name": "JMP",
+      "operands": [
+        "instruction_index"
+      ]
+    },
+    {
+      "code": "21",
+      "name": "JMP_IF",
+      "operands": [
+        "cond_reg",
+        "instruction_index"
+      ]
+    },
+    {
+      "code": "22",
+      "name": "CALL",
+      "operands": [
+        "dst_reg",
+        "function_id",
+        "arg_base_reg",
+        "argc"
+      ]
+    },
+    {
+      "code": "23",
+      "name": "RET",
+      "operands": [
+        "src_reg"
+      ]
+    },
+    {
+      "code": "30",
+      "name": "CAP_CALL",
+      "operands": [
+        "dst_reg",
+        "namespace_id",
+        "action_id",
+        "arg_base_reg",
+        "argc"
+      ],
+      "authority": "existing_chax_capability_registry"
+    },
+    {
+      "code": "31",
+      "name": "VERIFY",
+      "operands": [
+        "result_reg"
+      ]
+    },
+    {
+      "code": "32",
+      "name": "CHECKPOINT",
+      "operands": [
+        "checkpoint_id"
+      ]
+    },
+    {
+      "code": "33",
+      "name": "TRAP",
+      "operands": [
+        "trap_code"
+      ]
+    },
+    {
+      "code": "34",
+      "name": "RESULT_CODE",
+      "operands": [
+        "dst_reg",
+        "result_reg"
+      ]
+    },
+    {
+      "code": "35",
+      "name": "RESULT_CONFIDENCE",
+      "operands": [
+        "dst_reg",
+        "result_reg"
+      ]
+    },
+    {
+      "code": "36",
+      "name": "RESULT_DELTA_GET",
+      "operands": [
+        "dst_reg",
+        "result_reg",
+        "constant_id"
+      ]
+    }
+  ],
+  "security": {
+    "default": "deny",
+    "unknown_opcode": "reject",
+    "unknown_capability": "reject",
+    "raw_shell_payload": "forbidden",
+    "external_effects": "CAP_CALL_only",
+    "authority_source": "generated_existing_chax_registry"
+  },
+  "promotion_rule": "conformance_and_benchmark_before_runtime_deployment"
+}

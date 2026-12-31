@@ -1,0 +1,63 @@
+{
+  "schema_version": "chax.pl.hir.v1.6.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.5.draft1",
+  "purpose": "typed pure-compute Z3 solver provider on the generic specialist contract",
+  "provider": {
+    "specialist_id": "z3",
+    "authority": "pure",
+    "operation_id": "solve_sum2_token",
+    "input": {
+      "name": "problem",
+      "kind": "token",
+      "grammar": "^sum2_t_([0-9]{1,5})_m_([0-9]{1,5})$",
+      "semantics": "find deterministic nonnegative integers x,y <= max such that x+y=target"
+    },
+    "result_kind": "token",
+    "result_examples": [
+      "sat_x_0_y_10",
+      "unsat"
+    ]
+  },
+  "bounds": {
+    "target_max": 65535,
+    "max_value_max": 65535,
+    "variables": 2
+  },
+  "safety": [
+    "no arbitrary SMT-LIB or free-form formula text",
+    "malformed or unsupported problem tokens fail before solver invocation",
+    "unknown operation fails in the generic specialist registry before provider dispatch",
+    "solver result is rechecked against the parsed bounded problem before acceptance",
+    "provider adds no shell, network, file, memory-write, side-effect or confirmation-token authority"
+  ],
+  "provenance": [
+    "source_id=z3.local",
+    "source_revision=z3-<version>",
+    "record_id=<canonical problem token>"
+  ],
+  "promotion_rule": "preserve all 346 v1.5 tests + deterministic sat/unsat vectors + malformed/unsupported fail-closed cases + solver-call accounting + wrapper benchmark + generic contract compatibility",
+  "acceptance": {
+    "reference_conformance": "363/363 full CHA-X/PL discovery PASS in dedicated Z3 venv",
+    "z3_version": "5.1.0",
+    "vectors": {
+      "sat": "sum2_t_10_m_7 -> sat_x_3_y_7",
+      "unsat": "sum2_t_15_m_7 -> unsat"
+    },
+    "benchmark": {
+      "direct_z3_provider_median_ns": 1248700,
+      "cached_specialist_z3_median_ns": 1241800,
+      "build_request_plus_specialist_z3_median_ns": 1250500
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.z3vector",
+      "request_id": "af32ba4d5fcd7ed87f66052022cf3de897ba212f0b38500c2c6fa3a7502e1313",
+      "result_id": "7cc39d9e1a1b01ecfdabe9f7fea1d85a4f119f7b483d73e88a84688be5f443f2",
+      "summary": "5/5 PASS",
+      "cold_launch_ms": 225,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged",
+      "android_solver": "fixture vectors only; executable Z3 not bundled"
+    }
+  }
+}

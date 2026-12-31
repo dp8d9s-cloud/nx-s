@@ -1,0 +1,162 @@
+{
+  "schema_version": "chax.specialist_registry.v1",
+  "status": "bootstrap_v2_1_draft_not_deployed",
+  "specialists": [
+    {
+      "id": "memory",
+      "authority": "read_only",
+      "operations": [
+        {
+          "id": "read_token",
+          "inputs": [
+            {
+              "name": "key",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "mock",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "echo_u64",
+          "inputs": [
+            {
+              "name": "value",
+              "kind": "u64"
+            }
+          ],
+          "result_kind": "u64"
+        }
+      ]
+    },
+    {
+      "id": "z3",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "solve_sum2_token",
+          "inputs": [
+            {
+              "name": "problem",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "sympy",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "simplify_eval_linear_token",
+          "inputs": [
+            {
+              "name": "problem",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "ortools",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "solve_knap2_token",
+          "inputs": [
+            {
+              "name": "problem",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "clamp_u64",
+          "inputs": [
+            {
+              "name": "value",
+              "kind": "u64"
+            },
+            {
+              "name": "low",
+              "kind": "u64"
+            },
+            {
+              "name": "high",
+              "kind": "u64"
+            }
+          ],
+          "result_kind": "u64"
+        },
+        {
+          "id": "sort4_token",
+          "inputs": [
+            {
+              "name": "problem",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "verifier",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "assert_range_token",
+          "inputs": [
+            {
+              "name": "evidence",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        },
+        {
+          "id": "judge_min3_token",
+          "inputs": [
+            {
+              "name": "evidence",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    },
+    {
+      "id": "quantum_router",
+      "authority": "pure",
+      "operations": [
+        {
+          "id": "route_workload_token",
+          "inputs": [
+            {
+              "name": "evidence",
+              "kind": "token"
+            }
+          ],
+          "result_kind": "token"
+        }
+      ]
+    }
+  ]
+}

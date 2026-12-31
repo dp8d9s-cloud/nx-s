@@ -1,0 +1,88 @@
+{
+  "schema_version": "chax.pl.hir.v1.0.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.9.draft1",
+  "purpose": "typed DAG result bindings for deterministic dataflow between invocation nodes",
+  "arg_sources": {
+    "literal": {
+      "forms": [
+        "raw u64",
+        "raw SAFE_TOKEN",
+        "LiteralArg(value)"
+      ],
+      "semantics": "validated against the destination invocation arg kind before execution"
+    },
+    "result_ref": {
+      "form": "ResultArg(node_id)",
+      "semantics": "inject the completed result of a declared dependency node into this arg position"
+    }
+  },
+  "typed_plan_metadata": [
+    "each compiler-produced plan handle carries a validated result_kind",
+    "result_kind is derived from the accepted parameterized HIR then/else result kind",
+    "runtime revalidates the actual returned value against result_kind"
+  ],
+  "preflight": [
+    "all v0.9 DAG structural/PlanID checks remain active",
+    "result reference target must exist",
+    "result reference target must be a direct declared dependency",
+    "source result_kind must exactly match destination invocation arg kind",
+    "literal args must satisfy the destination invocation arg schema",
+    "all statically knowable failures reject the whole envelope before the first node executes"
+  ],
+  "execution": [
+    "use accepted v0.9 deterministic topological/lexical order",
+    "materialize ResultArg only after the dependency has completed",
+    "normalize materialized args again before invocation",
+    "preserve request/node result and capability correlation",
+    "no recompilation when a dependency value is injected"
+  ],
+  "identity": "canonical v1.0 envelope encodes literal-vs-result arg source form and referenced node IDs",
+  "parallelism": "unchanged: deterministic sequential execution; v0.9 benchmark gate still applies",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "232 prior tests preserved + deterministic dataflow identity + static reference/type gates + multi-hop execution + benchmark + isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "253/253 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "nodes": 8,
+      "literal_chain_median_ns": 351400,
+      "result_bound_chain_median_ns": 344700,
+      "result_binding_overhead_ratio": 0.981,
+      "result_binding_overhead_ns": -6700,
+      "plans_compiled": 2,
+      "final_result": 8,
+      "result_vm_cache_misses": 2,
+      "result_vm_cache_hits": 25606
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.dataflow",
+      "battery_before_after": 38,
+      "flow": [
+        "a:38",
+        "b:40",
+        "c:41"
+      ],
+      "capability_calls16": 1,
+      "type_mismatch_rejected_without_extra_calls": true,
+      "non_dependency_result_ref_rejected_without_extra_calls": true,
+      "summary": "4/4 PASS",
+      "cold_launch_ms": 315,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged",
+      "plans": {
+        "battery": {
+          "id": "f98afc6f6f5971633350963b30fb1fb0498a64c4f4dbb54dbec332570c9c0122",
+          "bytes": 153
+        },
+        "add": {
+          "id": "e3c059b893abd86c675bc9a33213d70d92faff184d2b8ced3c0f1cf9fdb185c8",
+          "bytes": 86
+        },
+        "token": {
+          "id": "9409c611af5d4f2d9701067d246589a335a95699d6cb7805930d6305ce1fd445",
+          "bytes": 45
+        }
+      }
+    }
+  }
+}

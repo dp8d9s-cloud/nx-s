@@ -1,0 +1,11 @@
+{
+  "extension": "v2.17 hardening (no new opcodes)",
+  "integer_model": "NX-S layer enforces i64 discipline on top of the base CHA-X VM (whose registers keep the base exact-arithmetic model with HIR-compiled range checks, unchanged): integer literals must be in [-2^63, 2^63-1] (compile error in nxstack, Trap in the JS/fast-JS interpreters); nxstack constant folding wraps ADD/SUB/MUL/DIV results into i64 so folded programs match the C AOT (-fwrapv) exactly",
+  "call_depth": "All backends trap when call depth would exceed 64 (main = depth 1), matching ChaXReferenceVm.max_call_depth: C AOT emits a depth counter check at every call site (trap 252), JS/fast-JS count in callFn; a JS RangeError escaping runProgram is converted to a Trap as a safety net",
+  "json": "JSON_PARSE rejects documents nested deeper than 128 and strings or keys containing lone surrogates (the Python VM previously died with RecursionError near depth 3000 and the Python host crashed encoding a lone-surrogate response body); JSON integers may now be exactly -2^63 (previously rejected by an abs() check)",
+  "host": "nxweb encodes response bodies with errors='replace' as a defense-in-depth safety net",
+  "known_residual_divergences": [
+    "INT64_MIN / -1 and INT64_MIN * -1 with runtime (non-folded) operands: the VM's exact arithmetic yields 2^63, which the C AOT's wrapping i64 cannot represent (C yields INT64_MIN)",
+    "JS runtimes hold integers in Number: magnitudes above 2^53 are approximate (pre-existing, documented); bit operations and shifts use BigInt and stay exact"
+  ]
+}

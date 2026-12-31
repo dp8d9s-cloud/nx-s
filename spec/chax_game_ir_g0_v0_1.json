@@ -1,0 +1,107 @@
+{
+  "schema_version": "chax.game_ir.g0.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "engine-agnostic deterministic Game IR foundation for the G0 one-screen platformer",
+  "layering": "CHA-X/PL -> typed Game IR -> Engine Bridge -> native engine",
+  "coordinate_model": {
+    "type": "signed_integer_fixed_units",
+    "origin": "bottom_left",
+    "float_state": false
+  },
+  "root": {
+    "required": [
+      "schema_version",
+      "scene_id",
+      "tick_hz",
+      "world",
+      "physics",
+      "roles",
+      "entities"
+    ],
+    "unknown_fields": "reject"
+  },
+  "limits": {
+    "tick_hz": [30, 120],
+    "world_extent_max": 1000000,
+    "coordinate_abs_max": 1000000,
+    "entity_extent_max": 100000,
+    "physics_scalar_max": 100000,
+    "entities_max": 128
+  },
+  "roles": {
+    "required": ["player", "enemy", "goal"],
+    "rule": "each role is a SAFE_TOKEN entity id and must reference the matching entity kind"
+  },
+  "entity": {
+    "required": ["id", "kind", "x", "y", "w", "h"],
+    "unknown_fields": "reject",
+    "kinds": ["player", "solid", "enemy", "goal"],
+    "id": "SAFE_TOKEN",
+    "rules": [
+      "entity ids are unique",
+      "exactly one player, one enemy and one goal are required",
+      "at least one solid is required",
+      "rectangles must be positive and fully inside world bounds"
+    ]
+  },
+  "physics": {
+    "required": [
+      "gravity",
+      "move_speed",
+      "jump_speed",
+      "max_fall_speed"
+    ],
+    "unknown_fields": "reject",
+    "rule": "positive bounded integer fixed-unit values"
+  },
+  "input_frame": {
+    "fields": ["tick", "left", "right", "jump"],
+    "rules": [
+      "tick is strictly sequential from 1",
+      "left and right may not both be true"
+    ]
+  },
+  "engine_bridge": {
+    "operations": [
+      "load(GameDefinition)",
+      "step(InputFrame)",
+      "restart()"
+    ],
+    "native_engine_owns": [
+      "frame_loop",
+      "rendering",
+      "collision_and_physics",
+      "audio_mixing",
+      "low_level_input_sampling"
+    ],
+    "reference_bridge": "deterministic bounded mock used only for contract/replay conformance"
+  },
+  "determinism": [
+    "canonical entity ordering is lexical by entity id",
+    "GameID is SHA-256 over canonical validated Game IR with a domain separator",
+    "ReplayID is SHA-256 over GameID plus canonical sequential input frames",
+    "state hashes use canonical integer-only state",
+    "restart returns exactly to the canonical initial state"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "forbidden": [
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_native_code",
+      "network",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "g0_acceptance": [
+    "one screen contains typed player, floor/solid, one enemy and one goal",
+    "left/right and jump feed deterministic reference bridge transitions",
+    "gravity and solid collision are represented by bounded typed physics parameters",
+    "enemy contact can produce player_dead",
+    "goal contact can produce goal_reached",
+    "restart reproduces the initial state hash",
+    "invalid schema/kind/id/reference/field fails before bridge load",
+    "identical Game IR and input frames reproduce ReplayID, event trace and final state hash"
+  ]
+}

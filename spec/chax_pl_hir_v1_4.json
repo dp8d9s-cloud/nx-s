@@ -1,0 +1,73 @@
+{
+  "schema_version": "chax.pl.hir.v1.4.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.3.draft1",
+  "purpose": "canonical confirmation-requirement metadata without approval tokens or side-effect authority",
+  "requirement": {
+    "fields": [
+      "requirement_id:sha256",
+      "request_id:SAFE_TOKEN",
+      "node_id:SAFE_TOKEN",
+      "tool_id:string",
+      "chax_namespace:u8|null",
+      "chax_action:u8|null",
+      "side_effect_class:reversible_low|external_commit|destructive|hardware_cost",
+      "confirmation:required",
+      "args_sha256:sha256",
+      "policy_sha256:sha256"
+    ],
+    "identity": "SHA-256(domain || canonical requirement payload without requirement_id)"
+  },
+  "typed_args": {
+    "supported_types": [
+      "u64",
+      "token"
+    ],
+    "canonicalization": "ordered typed JSON; u64 as canonical decimal string, token as SAFE_TOKEN",
+    "digest": "SHA-256(canonical typed-argument JSON)"
+  },
+  "generation_rules": [
+    "policy must be a validated v1.3 side-effect policy",
+    "read and unknown capabilities/tools cannot generate requirements",
+    "request/node correlation is mandatory",
+    "policy class/confirmation/policy fingerprint are copied from the validated catalog",
+    "generation performs zero adapter calls and zero VM execution",
+    "changing typed argument values changes args_sha256 and requirement_id only"
+  ],
+  "authority": [
+    "confirmation requirement is metadata only",
+    "requirement is not an approval token",
+    "requirement does not authorize or execute side effects",
+    "requirement does not alter PlanID, dataflow identity or cancellation identity"
+  ],
+  "deferred": [
+    "approval/confirmation token format",
+    "token consumption",
+    "nonce/replay protection",
+    "authentication",
+    "executable side-effect grants"
+  ],
+  "promotion_rule": "preserve 304 prior tests + deterministic requirement identity/serialization + read/unknown rejection + zero-call generation + fail-closed execution parity + benchmark + Android parity/fixture",
+  "acceptance": {
+    "reference_conformance": "324/324 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "fresh_policy_plus_requirement_median_ns": 566100,
+      "cached_policy_lookup_median_ns": 200,
+      "cached_requirement_generation_median_ns": 18300,
+      "cached_speedup_x": 30.93
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.confirmreq",
+      "requirement_id": "ac5785f14e02ce55b8d89d7b09fa847f0b6b6a57a55cb15fc1b73245a6d5064f",
+      "args_sha256": "56b8da2b663c191661beef63e876ad65b5112468303cf1c4c36723fd0961b047",
+      "policy_sha256": "8ef5cd2becd26adaedc522fe9c0bb7047774ef36ea853d690e3e987da570b704",
+      "changed_requirement_id": "c177fac2a20ec4ede6285d96f0d204ad3e365bd593fb06f043851cfa3949c077",
+      "summary": "4/4 PASS",
+      "cold_launch_ms": 226,
+      "adapter_calls": 0,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged",
+      "real_side_effects_executed": 0
+    }
+  }
+}

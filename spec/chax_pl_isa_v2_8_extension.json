@@ -1,0 +1,21 @@
+{
+  "extension": "chax_pl_isa_v2_8_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_7_extension",
+  "new_opcodes": {
+    "0x19": {"name": "I64_NE", "nx_s_item": "ne"},
+    "0x1A": {"name": "I64_LE", "nx_s_item": "le"},
+    "0x1B": {"name": "I64_NOT", "nx_s_item": "not", "semantics": "1 if operand is 0 else 0"},
+    "0x1C": {"name": "I64_AND", "nx_s_item": "band"},
+    "0x1D": {"name": "I64_OR", "nx_s_item": "bor"},
+    "0x1E": {"name": "I64_XOR", "nx_s_item": "bxor"},
+    "0x1F": {"name": "I64_SHL", "nx_s_item": "shl", "semantics": "shift count must be 0..63 (else trap); result wrapped to signed 64-bit"},
+    "0x59": {"name": "I64_SHR", "nx_s_item": "shr", "semantics": "arithmetic shift; count 0..63 (else trap)"},
+    "0x56": {"name": "TEXT_FIND", "nx_s_item": "find", "semantics": "code-point index of first occurrence, or -1. Empty needle finds at 0."},
+    "0x57": {"name": "LIST_POP", "nx_s_item": "pop", "semantics": "removes and returns the last element; empty list traps"},
+    "0x58": {"name": "LIST_REV", "nx_s_item": "rev", "semantics": "reversed copy"},
+    "0x5A": {"name": "MAP_LEN", "nx_s_item": "mlen"},
+    "0x5B": {"name": "MAP_DEL", "nx_s_item": "mdel", "semantics": "deletes the key; missing key traps"}
+  },
+  "rationale": "Gap audit vs mainstream languages: comparison set was only eq/lt, there were no bitwise ops (hashing, flags, encodings impossible), no substring search, and no way to shrink a list or a map. All are single verified ops now instead of error-prone synthesized sequences."
+}

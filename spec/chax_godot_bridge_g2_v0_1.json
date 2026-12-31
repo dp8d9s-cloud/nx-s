@@ -1,0 +1,83 @@
+{
+  "schema_version": "chax.godot_bridge.g2.v0.1",
+  "status": "native_engine_accepted_not_deployed",
+  "purpose": "deterministic trusted Godot-compatible source bridge for validated G2 RichActionDefinition",
+  "input": {
+    "kind": "validated_RichActionDefinition",
+    "canonical_action_id_required": true,
+    "canonical_stage_id_required": true,
+    "raw_script_input": false,
+    "arbitrary_path_input": false,
+    "arbitrary_audio_path_input": false
+  },
+  "output_files": [
+    "project.godot",
+    "scenes/main.tscn",
+    "scripts/chax_game_g2_bridge.gd",
+    "game/game_manifest.json",
+    "game/stage_manifest.json",
+    "game/action_manifest.json",
+    "game/bridge_manifest.json"
+  ],
+  "fixed_paths": {
+    "entry_scene": "res://scenes/main.tscn",
+    "game_manifest": "res://game/game_manifest.json",
+    "stage_manifest": "res://game/stage_manifest.json",
+    "action_manifest": "res://game/action_manifest.json",
+    "trusted_bridge_script": "res://scripts/chax_game_g2_bridge.gd"
+  },
+  "determinism": [
+    "same canonical ActionID produces the same ProjectID",
+    "same canonical ActionID produces byte-identical project files",
+    "trusted project.godot, scene and GDScript templates are action-independent",
+    "G0/G1/G2-specific data is carried only by canonical typed manifests",
+    "ActionID and pinned StageID are reverified before generation"
+  ],
+  "typed_runtime_features": [
+    "accepted G1 camera/moving-platform/checkpoint/hazard/collectible behavior",
+    "bounded player health and invulnerability ticks",
+    "bounded hurt knockback and stomp bounce",
+    "deterministic enemy FSM current-state metadata and declared event transitions",
+    "typed animation tokens retained only as declarative state metadata",
+    "typed audio event/cue tokens retained only as declarative event metadata"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "forbidden": [
+      "AI_authored_raw_GDScript",
+      "dynamic_eval_or_exec",
+      "process_spawn",
+      "network",
+      "arbitrary_file_path",
+      "arbitrary_audio_path",
+      "ResourceLoader_dynamic_path",
+      "user_storage",
+      "native_code",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "engine_boundary": {
+    "source_generation_static_conformance_only": true,
+    "animation_tokens_do_not_load_resources": true,
+    "audio_tokens_do_not_load_resources": true,
+    "real_engine_execution_gate": "accepted"
+  },
+  "acceptance": {
+    "bridge_revision": "godot-g2-source-v1",
+    "focused_tests": "13/13 PASS",
+    "full_chax_pl_discovery": "579/579 PASS",
+    "canonical_action_id": "86f7b2714d7e0f1cc7f173dd77412764828e49b30e0b834745bb6e899f317b96",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_project_id": "e0629ce0a6a7d7f605d6f55b35b905435265259d33151fa83773bb8fb6faae61",
+    "canonical_file_sha256": {
+      "game/action_manifest.json": "f5e87906a9202ea60fb77f8b6600504ddc51ba26d9b59d022243700536dbc4b3",
+      "game/bridge_manifest.json": "7b5f7c284c6fdb0a5148b5e5efe6ee862a798198b1712aa18e9598bd02f77166",
+      "game/game_manifest.json": "07f13ab726eff94f6dfce911345ce1a91c3143bbdd3a6cbeaaa0ae240f298cd8",
+      "game/stage_manifest.json": "1fd2ec8d47541b12d567f70010c1846a3c7b16f1992a37a1e9c85f2a3f28133f",
+      "project.godot": "1131b4fd6ead5ac92df97220a131003e538d3022e553ae510bd5e944032d3121",
+      "scenes/main.tscn": "889fda82c39d76e03f1f85a25d76b5af66f91f4a67e858709be4f35fc827b484",
+      "scripts/chax_game_g2_bridge.gd": "9f39f2f5b5ef683d01604887ee2fbfd9e57936fe207cd945af0faa53adb55f71"
+    }
+  }
+}

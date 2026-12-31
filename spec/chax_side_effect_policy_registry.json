@@ -1,0 +1,74 @@
+{
+  "schema_version": "chax.side_effect_policy.v1",
+  "status": "classification_only_not_executable",
+  "class_enum": [
+    "reversible_low",
+    "external_commit",
+    "destructive",
+    "hardware_cost"
+  ],
+  "confirmation_enum": [
+    "required"
+  ],
+  "policies": [
+    {
+      "tool_id": "app.open_registered",
+      "chax_namespace": 2,
+      "chax_action": 1,
+      "side_effect_class": "reversible_low",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "tasker.perform_task",
+      "side_effect_class": "external_commit",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.powershell.registered",
+      "side_effect_class": "destructive",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "quantum.run_real",
+      "side_effect_class": "hardware_cost",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.adb_transport.recover",
+      "side_effect_class": "destructive",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.adb_transport.rollback",
+      "side_effect_class": "destructive",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.executor.app_activate_chrome",
+      "side_effect_class": "reversible_low",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.executor.browser_chrome_reload",
+      "side_effect_class": "reversible_low",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.executor.desktop_session_v1",
+      "side_effect_class": "external_commit",
+      "confirmation": "required"
+    },
+    {
+      "tool_id": "pc.executor.owner_command_v1",
+      "side_effect_class": "destructive",
+      "confirmation": "required"
+    }
+  ],
+  "authority": {
+    "classification_grants_execution": false,
+    "side_effect_cap_call_enabled": false,
+    "confirmation_token_format_defined": false,
+    "nonce_replay_defined": false,
+    "authentication_defined": false
+  }
+}

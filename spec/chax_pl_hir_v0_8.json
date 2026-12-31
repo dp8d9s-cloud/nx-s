@@ -1,0 +1,83 @@
+{
+  "schema_version": "chax.pl.hir.v0.8.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.7.draft1",
+  "purpose": "PlanID invocation with typed runtime entry parameters and no recompilation",
+  "nodes": {
+    "PARAM": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "kind:u64|token"
+      ],
+      "semantics": [
+        "parameters occupy entry registers r0..rN-1 in source order",
+        "parameter values are supplied only through explicit invoke APIs",
+        "parameters are data and add zero capability authority"
+      ]
+    },
+    "PARAMETERIZED_PROGRAM": {
+      "fields": [
+        "parameters:PARAM[1..32]",
+        "reads",
+        "literals",
+        "expressions",
+        "condition_name",
+        "then_name",
+        "else_name"
+      ],
+      "semantics": [
+        "entry arg_count equals parameter count",
+        "reads still execute through the canonical typed capability boundary",
+        "expressions may reference parameters, reads, literals and earlier expressions",
+        "normal zero-arg execute APIs continue to reject non-zero entry arg_count",
+        "invoke APIs validate arg count/type/range before instruction execution"
+      ]
+    }
+  },
+  "invocation_types": {
+    "u64": "integer in 0..18446744073709551615",
+    "token": "CHA-X SAFE_TOKEN"
+  },
+  "identity": [
+    "v0.8 PlanID includes canonical invocation schema/version in addition to executable package compatibility",
+    "argument values do not participate in PlanID",
+    "one PlanID may therefore execute many validated argument sets"
+  ],
+  "cache_rules": [
+    "reuse existing verified-byte VM cache with an invocation-schema-sensitive cache key",
+    "do not create a duplicate decoder/verifier cache",
+    "cache reuse never bypasses per-execution capability adapter calls"
+  ],
+  "lowering_target": "existing CXP1/CXM1/CXB1 formats with entry arg_count",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "same PlanID executes multiple typed arg sets without recompilation; invalid args fail pre-instruction; Python and Android parity; runtime capability checks remain active",
+  "acceptance": {
+    "reference_conformance": "209/209 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "cold_compile_median_ns": 792300,
+      "direct_plan_id_lookup_median_ns": 100,
+      "warm_verified_invocation_median_ns": 16700,
+      "lookup_plus_invocation_median_ns": 17300,
+      "direct_lookup_speedup_x": 7923,
+      "warm_invoke_speedup_x": 47.44,
+      "lookup_plus_invoke_speedup_x": 45.8,
+      "benchmark_package_bytes": 91,
+      "package_cache_misses": 1,
+      "package_cache_hits": 42001
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.invoke",
+      "plan_id": "f98afc6f6f5971633350963b30fb1fb0498a64c4f4dbb54dbec332570c9c0122",
+      "plan_bytes": 153,
+      "schema_bytes": 101,
+      "compatibility_bytes": 490,
+      "first_run": "battery 85; args(200,1)->86; args(0,1)->85; Action16 calls=2",
+      "verification_rerun": "battery 84 before/after; args(200,1)->85; args(0,1)->84; invalid u64 rejected pre-dispatch",
+      "summary": "4/4 PASS",
+      "cold_launch_ms": 405,
+      "verification_rerun_ms": 208,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extension": "v2.18 LIST_SET",
+  "opcodes": {
+    "0x71": {"name": "LIST_SET", "operands": ["reg", "reg", "reg"],
+             "semantics": "registers[a][registers[b]] = registers[c]; the target must be a list and the index must satisfy 0 <= i < len, otherwise trap. In-place mutation, visible through aliases (MOV copies the reference), like LIST_PUSH."}
+  },
+  "nxs_surface": {"lset": "stack: [..., list, index, value] -> [..., list]"},
+  "rationale": "v2.1 lists could only grow (push) and be read; fixed-size mutable state arrays (game state, tables) need indexed write. Added for the NX Harrier game and generally for stateful algorithms."
+}

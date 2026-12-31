@@ -1,0 +1,69 @@
+{
+  "schema_version": "chax.game_native_profile.g7.v0.9",
+  "status": "native_profile_accepted_not_deployed",
+  "purpose": "fixed acceptance-only real-Godot performance profile over accepted G7 world runtime without adding gameplay authority",
+  "workload": {
+    "profile_id": "g7_readonly_runtime_profile_v1",
+    "sample_count": 20,
+    "iterations_per_sample": 200,
+    "lookups_per_iteration": 4,
+    "total_lookup_count": 16000,
+    "stage": "g1_stage_02",
+    "enemy_id": "enemy_01",
+    "operations": [
+      "_enemy_state_data",
+      "_current_stage_save",
+      "_saved_checkpoint_for_current_stage",
+      "_saved_score_for_current_stage"
+    ]
+  },
+  "structural_expectations": {
+    "stage_count": 3,
+    "transition_count": 2,
+    "boss_profile": "boss_guardian_v1",
+    "current_stage": "g1_stage_02"
+  },
+  "budgets": {
+    "total_us_max": 10000000,
+    "p95_sample_us_max": 500000,
+    "median_sample_us_max": 500000
+  },
+  "identity": {
+    "profile_shape_id": "domain-separated SHA-256 over fixed workload + structural expectations + budgets",
+    "timings_in_profile_shape_id": false,
+    "timings_in_world_or_project_identity": false
+  },
+  "native_gate": {
+    "fixed_script": "acceptance/chax_native_profile.gd",
+    "base_project_must_remain_byte_identical": true,
+    "runtime_major": 4,
+    "failure_markers": [
+      "SCRIPT ERROR",
+      "Parse Error",
+      "Parser Error"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "acceptance_only": true,
+    "read_only_workload": true,
+    "world_data_controls_script": false,
+    "world_data_controls_arguments": false,
+    "world_data_controls_path": false,
+    "network": false,
+    "filesystem_write": false,
+    "process_spawn_from_world": false
+  },
+  "acceptance": {
+    "focused_tests": "17/17 PASS",
+    "full_chax_pl_discovery": "835/835 PASS",
+    "profile_shape_id": "70dfe22c399cdc3da5af918eb6708be5e933bbba50316e08e6c37a6a2d2a41aa",
+    "script_sha256": "3b64a23d41fe17befe3c71fd5308c792005dc65008dc0b2ec2cc027b988f7968",
+    "observed_runtime_version": "4.7.2.stable.official.ed1daf0bf",
+    "observed_total_us": 23227,
+    "observed_median_us": 1162,
+    "observed_p95_us": 1181,
+    "observed_max_us": 1181,
+    "native_profile_gate": "accepted"
+  }
+}

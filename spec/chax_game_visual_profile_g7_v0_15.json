@@ -1,0 +1,96 @@
+{
+  "schema_version": "chax.game_visual_profile.g7.v0.15",
+  "status": "fold8_rich_visual_accepted_fixture_installed",
+  "purpose": "typed original rich 2D presentation profile layered over accepted G7 gameplay semantics",
+  "profile": {
+    "profile_id": "moonlit_canopy_v1",
+    "provenance": "procedural_original_v1",
+    "parallax_layers": [
+      {"id":"sky_far_v1","depth":0.05,"scroll_ratio":0.05,"motif":"night_gradient_v1"},
+      {"id":"mountains_far_v1","depth":0.15,"scroll_ratio":0.12,"motif":"ridge_silhouette_v1"},
+      {"id":"canopy_mid_v1","depth":0.35,"scroll_ratio":0.28,"motif":"forest_canopy_v1"},
+      {"id":"mist_near_v1","depth":0.55,"scroll_ratio":0.45,"motif":"mist_ribbons_v1"}
+    ],
+    "terrain": {
+      "style_id": "moss_stone_v1",
+      "top_trim": "moss_edge_v1",
+      "body_fill": "basalt_block_v1",
+      "accent_motif": "fern_cluster_v1"
+    },
+    "player": {
+      "style_id": "forest_runner_v1",
+      "animation_map": {
+        "player_idle": "runner_idle_v1",
+        "player_run": "runner_run_v1",
+        "player_jump": "runner_jump_v1",
+        "player_fall": "runner_fall_v1",
+        "player_hurt": "runner_hurt_v1"
+      }
+    },
+    "enemy": {
+      "style_id": "thorn_guard_v1",
+      "state_map": {
+        "patrol": "thorn_patrol_v1",
+        "chase": "thorn_chase_v1",
+        "defeated": "thorn_defeated_v1"
+      }
+    },
+    "vfx": {
+      "fog_band_count": 3,
+      "dust_particle_cap": 48,
+      "spark_particle_cap": 24,
+      "ambient_mote_cap": 64,
+      "lighting_profile": "moon_glow_v1"
+    },
+    "hud": {
+      "skin_id": "glass_leaf_v1",
+      "touch_skin_id": "soft_glow_buttons_v1"
+    }
+  },
+  "authority": {
+    "presentation_only": true,
+    "adds_gameplay_authority": false,
+    "filesystem": false,
+    "network": false,
+    "process": false,
+    "shell": false,
+    "raw_code_from_profile": false,
+    "arbitrary_asset_path": false
+  },
+  "acceptance": {
+    "profile_id_hash": "5db6b3bf3e4aaa1b8e96daf9a79c4a45a6d6ead894e241ea5e140e7aa8ea0a2a",
+    "rich_shape_id": "76e246c6c76417fff8a8ecfa9c789efe325184c4214c7d7b8bc3e25a44af06af",
+    "rich_script_sha256": "397d174262e0ecbc41c65fc13e5a893413d853a2104e5a163224e2bb250b8f7c",
+    "focused_tests": "36/36 PASS",
+    "godot_rich_overlay": "accepted",
+    "godot_runtime": "4.7.2.stable.official.ed1daf0bf",
+    "pc_performance": {
+      "frames": 180,
+      "avg_fps": 145.5,
+      "p95_ms": 6.9,
+      "status": "PASS"
+    },
+    "apk_sha256": "94ed39305ee0d47d7b2157de174171ba5640190d9505426f3b51bc626b59de66",
+    "screenshot_sha256": "8b8b2641558d8d3d54f7d36ea73a1417bd625300e9073c70b85856e0dc23d664",
+    "screenshot_size": [1952, 1236],
+    "fold8_ready": "accepted",
+    "fold8_touch": {
+      "before_x": 40.0,
+      "after_x": 1384.0,
+      "delta_x": 1344.0,
+      "status": "PASS"
+    },
+    "fold8_performance": {
+      "frames": 180,
+      "avg_fps": 119.9,
+      "p95_ms": 8.3,
+      "min_fps": 30.0,
+      "max_p95_ms": 50.0,
+      "status": "PASS"
+    },
+    "device_evidence_id": "c2641e4a9c05ed1bc22c0a3ad7cb894f5ab37d41510b768fa6be4df4229ead28",
+    "production_before_after_equal": true,
+    "fold8_visual_gate": "accepted",
+    "full_chax_pl_discovery": "947/947 PASS"
+  }
+}

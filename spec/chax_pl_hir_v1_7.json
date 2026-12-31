@@ -1,0 +1,57 @@
+{
+  "schema_version": "chax.pl.hir.v1.7.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.6.draft1",
+  "purpose": "typed pure-compute SymPy algebra provider on the generic specialist contract",
+  "provider": {
+    "specialist_id": "sympy",
+    "authority": "pure",
+    "operation_id": "simplify_eval_linear_token",
+    "input": {
+      "name": "problem",
+      "kind": "token",
+      "grammar": "^lin2_a_([0-9]{1,4})_b_([0-9]{1,4})_c_([0-9]{1,4})_x_([0-9]{1,4})$",
+      "semantics": "simplify a*x + b*x + c to (a+b)*x + c, then evaluate at x"
+    },
+    "result_kind": "token",
+    "result_example": "lin_c_5_k_4_v_29"
+  },
+  "bounds": {
+    "coefficient_max": 4095,
+    "constant_max": 4095,
+    "x_max": 4095
+  },
+  "safety": [
+    "no arbitrary Python expressions, eval, sympify text or executable code",
+    "malformed or unsupported problem tokens fail before SymPy evaluation",
+    "unknown operation fails in the generic specialist registry before provider dispatch",
+    "simplified coefficient, constant and evaluated value are rechecked with integer arithmetic before acceptance",
+    "provider adds no shell, network, file, memory-write, side-effect or confirmation-token authority"
+  ],
+  "provenance": [
+    "source_id=sympy.local",
+    "source_revision=sympy-<version>",
+    "record_id=<canonical problem token>"
+  ],
+  "promotion_rule": "preserve all 363 v1.6 tests + deterministic simplification/evaluation vectors + malformed/out-of-bound fail-closed cases + SymPy-call accounting + wrapper benchmark + generic contract compatibility",
+  "acceptance": {
+    "reference_conformance": "379/379 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "direct_sympy_provider_median_ns": 2718300,
+      "cached_specialist_sympy_median_ns": 2812800,
+      "wrapper_overhead_ns": 94500,
+      "wrapper_overhead_percent": 3.48
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.sympyvector",
+      "request_id": "94c90d32177edb1a50adea46f044ff15a72306f03a9ba341733840b7917f19cf",
+      "result_id": "09afe5c9b8e9bc70945138ef1d0d082693ce8f6927813dd3d8da53c980349a9e",
+      "value": "lin_c_5_k_4_v_29",
+      "provenance": "sympy.local/sympy-1.14.0/lin2_a_2_b_3_c_4_x_5",
+      "summary": "5/5 PASS",
+      "cold_launch_ms": 310,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

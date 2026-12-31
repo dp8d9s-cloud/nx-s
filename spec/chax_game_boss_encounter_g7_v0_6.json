@@ -1,0 +1,90 @@
+{
+  "schema_version": "chax.game_boss_encounter.g7.v0.6",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded typed boss encounter and verified boss_defeated world-transition foundation above accepted G7 world and G2 enemy state-machine semantics",
+  "input": {
+    "required": [
+      "schema_version",
+      "encounter_id",
+      "stage_id",
+      "boss_profile",
+      "enemy_id"
+    ],
+    "unknown_fields": "reject",
+    "boss_profile_registry": [
+      "boss_guardian_v1"
+    ],
+    "profile_semantics": {
+      "boss_guardian_v1": {
+        "initial_health": 3,
+        "damage_source": "player_stomp_v1",
+        "terminal_fsm_event": "stomped",
+        "terminal_state": "defeated",
+        "world_event": "boss_defeated"
+      }
+    }
+  },
+  "closure": [
+    "stage must exist in accepted G7 WorldGraph",
+    "stage boss_profile must equal requested registry profile",
+    "stage must compile through accepted G3/G2",
+    "enemy_id must equal the accepted G2 state-machine enemy",
+    "accepted G2 combat stomp_damage must be positive",
+    "accepted G2 state machine must contain declared terminal_state",
+    "accepted G2 state machine must have deterministic terminal_fsm_event transition from every stompable nonterminal state to terminal_state"
+  ],
+  "simulation": {
+    "hit_count_range": [0, 32],
+    "damage_per_hit_source": "accepted G2 combat.stomp_damage",
+    "health_floor": 0,
+    "nonterminal_hits_do_not_emit_world_event": true,
+    "terminal_hit_applies_accepted_G2_terminal_fsm_event": true,
+    "boss_defeated_emitted_only_after_verified_terminal_state": true
+  },
+  "evidence": {
+    "boss_encounter_id": "domain-separated SHA-256 over canonical validated encounter/profile/G2 identities",
+    "boss_evidence_id": "domain-separated SHA-256 over BossEncounterID, bounded hit_count and canonical ordered hit trace",
+    "trace_fields": [
+      "hit_index",
+      "health_before",
+      "health_after",
+      "fsm_state_before",
+      "fsm_state_after",
+      "emitted_event"
+    ]
+  },
+  "world_transition": {
+    "function": "apply_verified_boss_transition",
+    "requires": [
+      "evidence revalidates byte-for-byte from encounter and hit_count",
+      "boss is defeated",
+      "evidence emitted_event is boss_defeated",
+      "save current_stage equals boss encounter stage",
+      "accepted WorldGraph declares matching boss_defeated transition"
+    ],
+    "undeclared_transition": "fail_closed"
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "typed_data_only": true,
+    "forbidden": [
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "21/21 PASS",
+    "full_chax_pl_discovery": "766/766 PASS",
+    "canonical_boss_world_id": "cd6064a24cdaf100915d2e25da73cc1d22f71b336c81aa1a09f622e4257e3f8a",
+    "canonical_boss_encounter_id": "f0372fdb42b8455bacbaa95900f1f3f8cf1a0db9fd0e5585f9eee1d2602d1675",
+    "canonical_defeat_evidence_id": "bc0bb03a23a4d743398256aa9b50e7ca33192453c94c1c6e112f66592874802d",
+    "canonical_preterminal_evidence_id": "360d1384e7060a10f762d75d7cdd925c4a7d8da0904828f1a7510713add7f59e",
+    "canonical_transition_result_id": "b86291242d47e3a7da0df2d35924ab822646631fcdba893c3fa2734c8332666c"
+  }
+}

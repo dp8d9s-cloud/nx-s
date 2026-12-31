@@ -1,0 +1,21 @@
+{
+  "extension": "chax_pl_isa_v2_9_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_8_extension",
+  "new_value_type": "FLOAT (IEEE-754 double). Strictly typed: float ops trap on int operands and vice versa; convert explicitly with i2f/f2i.",
+  "new_opcodes": {
+    "0x5C": {"name": "F64_CONST", "semantics": "operand is the IEEE-754 bit pattern as u64"},
+    "0x5D": {"name": "F64_ADD", "nx_s_item": "f+"},
+    "0x5E": {"name": "F64_SUB", "nx_s_item": "f-"},
+    "0x5F": {"name": "F64_MUL", "nx_s_item": "f*"},
+    "0x60": {"name": "F64_DIV", "nx_s_item": "f/", "semantics": "zero divisor traps (no infinities from division)"},
+    "0x61": {"name": "F64_LT", "nx_s_item": "flt"},
+    "0x62": {"name": "F64_EQ", "nx_s_item": "feq"},
+    "0x63": {"name": "I64_TO_F64", "nx_s_item": "i2f"},
+    "0x64": {"name": "F64_TO_I64", "nx_s_item": "f2i", "semantics": "truncate toward zero; NaN/inf/|x|>=2^63 traps"},
+    "0x65": {"name": "F64_SQRT", "nx_s_item": "fsqrt", "semantics": "negative operand traps"},
+    "0x66": {"name": "F64_TO_TEXT", "nx_s_item": "fstr", "semantics": "canonical display form: 6 decimal places, trailing zeros trimmed; non-finite traps"}
+  },
+  "literals": "NX-S source literals with a decimal point (1.5, -0.25) are FLOAT constants.",
+  "note": "The JS runtime stores ints and floats both as Numbers, so type discipline is enforced normatively by the reference VM; numeric results agree across runtimes (all IEEE-754 double, correctly rounded ops)."
+}

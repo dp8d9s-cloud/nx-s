@@ -1,0 +1,62 @@
+{
+  "schema_version": "chax.godot_world_smoke.g7.v0.5",
+  "status": "native_transition_save_smoke_accepted_not_deployed",
+  "purpose": "fixed acceptance-only real-Godot smoke proof for declared native stage transition and in-memory save preservation around the already accepted canonical G7 WorldProject",
+  "accepted_world_project": {
+    "world_id": "c64e55d2a81f2bb13a156de4c266ec8f0dba1c1d48a4b4b48eec2238499867b2",
+    "world_project_id": "9c43834c0a7f121d373d86d55eec8d95dd6ef6e60060d14aa6e2558dc596c96f",
+    "base_file_count": 8,
+    "base_files_must_remain_byte_identical": true
+  },
+  "acceptance_overlay": {
+    "path": "acceptance/chax_world_smoke.gd",
+    "static_trusted_source_only": true,
+    "installed_into_isolated_acceptance_root_only": true,
+    "deployed_project_contract_unchanged": true,
+    "fixed_scene_reference": "res://scenes/main.tscn"
+  },
+  "smoke_sequence": [
+    "instantiate accepted main scene",
+    "assert initial current stage g1_stage_01",
+    "record declared checkpoint_01 and score 321 on stage 1",
+    "invoke declared goal_reached world event only",
+    "assert current stage g1_stage_02",
+    "assert unlocked stages exactly g1_stage_01,g1_stage_02",
+    "assert stage-1 checkpoint remains checkpoint_01",
+    "assert stage-1 score remains 321"
+  ],
+  "fixed_command": "<godot_executable> --headless --path <caller_root> --script res://acceptance/chax_world_smoke.gd",
+  "evidence": {
+    "stdout_prefix": "CHAX_G7_SMOKE|",
+    "fixed_grammar": true,
+    "evidence_sha256_domain": "CHAX-G7-NATIVE-SMOKE-v1",
+    "returncode_required": 0,
+    "failure_markers": [
+      "SCRIPT ERROR",
+      "Parse Error",
+      "Parser Error"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "acceptance_only": true,
+    "world_data_controls_smoke_script": false,
+    "world_data_controls_executable": false,
+    "world_data_controls_arguments": false,
+    "filesystem_scope": "caller_controlled_isolated_acceptance_root",
+    "network": false,
+    "process_spawn_from_world": false
+  },
+  "acceptance": {
+    "focused_tests": "15/15 PASS",
+    "full_chax_pl_discovery": "745/745 PASS",
+    "smoke_script_sha256": "590fbb16c052e162f7e96b21a4a4f2dc6db8d8ca54f484e7826bd17f11d95912",
+    "observed_runtime_version": "4.7.2.stable.official.ed1daf0bf",
+    "returncode": 0,
+    "stderr": "",
+    "parser_or_script_failure_markers": false,
+    "evidence_line": "CHAX_G7_SMOKE|start=g1_stage_01|checkpoint_before=checkpoint_01|score_before=321|event=goal_reached|end=g1_stage_02|unlocked=g1_stage_01,g1_stage_02|checkpoint_after=checkpoint_01|score_after=321|status=PASS",
+    "evidence_id": "f26266d8c0d94a1293b8d1d163ded742f2c15f16bf0ddd1f4be4b68f0d5367d5",
+    "native_transition_save_smoke_gate": "accepted"
+  }
+}

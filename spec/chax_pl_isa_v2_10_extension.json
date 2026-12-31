@@ -1,0 +1,11 @@
+{
+  "extension": "chax_pl_isa_v2_10_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_9_extension",
+  "new_opcodes": {
+    "0x67": {"name": "JSON_PARSE", "nx_s_item": "jparse", "semantics": "TEXT -> value. null->0, true->1, false->0, integral numbers -> INT (out of i64 range traps), other numbers -> FLOAT, strings -> TEXT, arrays -> LIST, objects -> MAP with TEXT keys. Invalid JSON, non-finite numbers, >4096 nodes or >32768-char strings trap."},
+    "0x68": {"name": "JSON_STRINGIFY", "nx_s_item": "jstr", "semantics": "value -> TEXT. Map keys must be TEXT. Integral floats print as integers. Depth >32 or output >32768 chars traps."}
+  },
+  "literal_escapes": "NX-S text literals now support backslash escapes: \\\" is a quote, \\\\ a backslash, any other escaped char stands for itself. This makes JSON text writable inline.",
+  "runtimes": "Reference VM and JS. The C AOT backend rejects JSON ops (maps are out of its scope)."
+}

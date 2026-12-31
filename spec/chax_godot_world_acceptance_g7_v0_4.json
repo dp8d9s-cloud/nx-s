@@ -1,0 +1,56 @@
+{
+  "schema_version": "chax.godot_world_acceptance.g7.v0.4",
+  "status": "native_engine_accepted_not_deployed",
+  "purpose": "bounded canonical G7 world project materialization and real Godot 4 parser/runtime acceptance",
+  "canonical": {
+    "world_id": "c64e55d2a81f2bb13a156de4c266ec8f0dba1c1d48a4b4b48eec2238499867b2",
+    "world_project_id": "9c43834c0a7f121d373d86d55eec8d95dd6ef6e60060d14aa6e2558dc596c96f",
+    "initial_save_state_id": "8b676eb55a0006cabebb01deeaf93bc976e8f15da81261f41a7c53864b257a8d",
+    "file_sha256": {
+      "project.godot": "e6e048942e6f80151777c3819384cebfdfb125e0f3a8655df7cb396fbfeb470f",
+      "scenes/main.tscn": "b4acc9094a082309e3049ebe0a533fa9566009c4e3b2812d91313dd681b34a15",
+      "scripts/chax_game_g2_bridge.gd": "9f39f2f5b5ef683d01604887ee2fbfd9e57936fe207cd945af0faa53adb55f71",
+      "scripts/chax_world_bridge.gd": "5e447730cb72b720bd3e75d3db18518399deb907e3cc66b41bcb543c3e21614d",
+      "world/world_manifest.json": "a3ca90317f3b05202b980e9a000041fed285c29f7cbe3a261b20539e149be2b4",
+      "world/runtime_manifest.json": "c7e1f401eea0ec0454661fbf8c3a480c7217ce105c5192a78914eb1bda6edea5",
+      "world/stages_manifest.json": "2c96ad5f78e56d04c87a144618ec249da356b8b4a7bd266b888e62669da98418",
+      "world/bridge_manifest.json": "e31adde3ba569a48931ada998c156e007ea2c84f478afffdd43a8684bf8c2ff1"
+    }
+  },
+  "materialization": {
+    "root": "caller_controlled",
+    "exact_fixed_allowlist": true,
+    "reject_absolute_traversal_colon_backslash_duplicate_missing_extra": true,
+    "write_then_reread_verify": true,
+    "verify_canonical_hashes": true
+  },
+  "runtime_gate": {
+    "executable": "caller_or_environment_authorized",
+    "version_probe_argument": "--version",
+    "required_major_version": 4,
+    "fixed_command": "<godot_executable> --headless --path <caller_root> --quit-after 2",
+    "success_returncode": 0,
+    "failure_markers": [
+      "SCRIPT ERROR",
+      "Parse Error",
+      "Parser Error"
+    ]
+  },
+  "authority": {
+    "world_data_controls_executable": false,
+    "world_data_controls_output_root": false,
+    "world_data_controls_arguments": false,
+    "downloads_or_installs_runtime": false,
+    "adds_external_authority": false
+  },
+  "acceptance": {
+    "focused_tests": "14/14 PASS",
+    "full_chax_pl_discovery": "730/730 PASS",
+    "observed_runtime_version": "4.7.2.stable.official.ed1daf0bf",
+    "real_engine_returncode": 0,
+    "real_engine_stderr": "",
+    "parser_or_script_failure_markers": false,
+    "materialized_root": "C:\\actions-runner\\cha-x-g7-world-real-acceptance",
+    "real_engine_gate": "accepted"
+  }
+}

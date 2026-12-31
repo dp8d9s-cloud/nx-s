@@ -1,0 +1,62 @@
+{
+  "schema_version": "chax.pl.hir.v1.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v1.0.draft1",
+  "purpose": "cooperative cancellation for typed dataflow execution",
+  "control": {
+    "cancellation_id": "SAFE_TOKEN",
+    "reason": "SAFE_TOKEN",
+    "state": "active|cancelled"
+  },
+  "check_points": [
+    "before every DAG node begins",
+    "at every existing VM CHECKPOINT instruction"
+  ],
+  "cancellation_result": {
+    "fields": [
+      "cancellation_id",
+      "request_id",
+      "node_id|null",
+      "checkpoint_id|null",
+      "stage:before_node|checkpoint",
+      "reason",
+      "completed_nodes"
+    ]
+  },
+  "semantics": [
+    "cancellation-before-first-node performs zero capability calls",
+    "cancellation between nodes prevents every later node",
+    "checkpoint cancellation aborts the active node and preserves traces emitted before the checkpoint",
+    "normal uncancelled execution is semantically compatible with v1.0",
+    "cancellation does not alter PlanID, invocation schema or dataflow identity",
+    "cancellation adds zero capability authority",
+    "deadline and priority remain deferred"
+  ],
+  "android": [
+    "generated ChaXRuntime CHECKPOINT invokes an optional checkpoint callback",
+    "generated cooperative dataflow runtime mirrors Python node-boundary and checkpoint semantics"
+  ],
+  "promotion_rule": "preserve 253 prior tests + cancellation boundary/checkpoint conformance + overhead benchmark + isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "268/268 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "v1_0_sequential_8_nodes_median_ns": 349500,
+      "v1_1_uncancelled_8_nodes_median_ns": 358400,
+      "uncancelled_overhead_ns": 8900,
+      "uncancelled_overhead_percent": 2.55,
+      "cancel_before_first_median_ns": 158000
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.cancel",
+      "battery_before_after": 39,
+      "before": "PASS; Action16=0",
+      "between": "PASS; 39->40; Action16=1; later node prevented",
+      "checkpoint": "PASS; checkpoint=123; Action16=1; correlated trace preserved",
+      "normal": "PASS; 39->40->42; Action16=1",
+      "summary": "4/4 PASS",
+      "cold_launch_ms": 242,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

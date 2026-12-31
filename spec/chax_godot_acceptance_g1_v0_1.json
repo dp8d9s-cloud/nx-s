@@ -1,0 +1,64 @@
+{
+  "schema_version": "chax.godot_acceptance.g1.v0.1",
+  "status": "native_engine_accepted_not_deployed",
+  "purpose": "bounded canonical materialization and real Godot 4 headless acceptance for the G1 generated project",
+  "materialization": {
+    "caller_supplied_root_only": true,
+    "stage_ir_supplied_output_path": false,
+    "exact_file_allowlist": [
+      "project.godot",
+      "scenes/main.tscn",
+      "scripts/chax_game_g1_bridge.gd",
+      "game/game_manifest.json",
+      "game/stage_manifest.json",
+      "game/bridge_manifest.json"
+    ],
+    "canonical_stage_project_and_hashes_required": true,
+    "reject_missing_extra_duplicate_or_traversal_paths": true,
+    "verify_written_bytes": true
+  },
+  "runtime_discovery": {
+    "explicit_path_supported": true,
+    "environment_variable": "CHAX_GODOT_BIN",
+    "path_names": ["godot4", "godot"],
+    "auto_download_or_install": false,
+    "version_probe_arguments": ["--headless", "--version"],
+    "required_major_version": 4,
+    "reject_unsupported_major_before_project_dispatch": true
+  },
+  "headless_command": [
+    "<godot_executable>",
+    "--headless",
+    "--path",
+    "<caller_materialized_project_root>",
+    "--quit-after",
+    "2"
+  ],
+  "authority": {
+    "stage_ir_controls_executable_path": false,
+    "stage_ir_controls_command_arguments": false,
+    "stage_ir_controls_output_root": false,
+    "auto_install_authority": false
+  },
+  "acceptance": {
+    "focused_harness_tests": "13/13 PASS",
+    "full_chax_pl_discovery": "537/537 PASS",
+    "bridge_revision": "godot-g1-source-v2",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_project_id": "b449eade280b8614c1ee3f5f58946f26a337ec1900cc5246b28272af68324d96",
+    "acceptance_host_runtime": "4.7.2.stable.official.ed1daf0bf",
+    "runtime_source": "official portable Godot_v4.7.2-stable_win64.exe.zip",
+    "runtime_archive_sha256": "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953",
+    "runtime_archive_sha512": "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993",
+    "runtime_executable_sha256": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+    "runtime_authenticode": {
+      "status": "Valid",
+      "signer": "Prehensile Tales B.V."
+    },
+    "headless_returncode": 0,
+    "headless_stderr_empty": true,
+    "parser_or_script_failure_markers": false,
+    "first_attempt_caught_parse_regression": true,
+    "real_engine_execution_gate": "accepted"
+  }
+}

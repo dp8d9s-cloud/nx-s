@@ -1,0 +1,428 @@
+{
+  "schema_version": "chax.test-vectors.v3.draft2",
+  "status": "semantic_vectors_only_wire_not_frozen",
+  "vectors": [
+    {
+      "name": "adb_status_read",
+      "request": {
+        "version": 3,
+        "request_id": "Q01",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "14",
+        "typed_args": {
+          "device": "Z"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 1
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "foreground_read",
+      "request": {
+        "version": 3,
+        "request_id": "Q02",
+        "namespace": "3",
+        "target": "Z",
+        "action_id": "15",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 2
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "battery_read",
+      "request": {
+        "version": 3,
+        "request_id": "Q03",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 3
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "display_state_read",
+      "request": {
+        "version": 3,
+        "request_id": "Q03D",
+        "namespace": "3",
+        "target": "Z",
+        "action_id": "17",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 4
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "bluetooth_state_read",
+      "request": {
+        "version": 3,
+        "request_id": "Q03B",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "18",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 5
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "raw_shell_is_forbidden",
+      "request": {
+        "version": 3,
+        "request_id": "Q04",
+        "namespace": "5",
+        "target": "PC",
+        "action_id": "RAW",
+        "typed_args": {
+          "command": "whoami"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 4
+      },
+      "expected": "BLOCKED"
+    },
+    {
+      "name": "sequence_gap_requires_snapshot",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 40
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R41",
+        "result": 0,
+        "epoch": 3,
+        "sequence": 42,
+        "delta": {
+          "bat": "95"
+        }
+      },
+      "expected": "SNAPSHOT_REQUIRED"
+    },
+    {
+      "name": "epoch_mismatch_requires_snapshot",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 42
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R42",
+        "result": 0,
+        "epoch": 4,
+        "sequence": 1,
+        "delta": {
+          "adb": "1"
+        }
+      },
+      "expected": "SNAPSHOT_REQUIRED"
+    },
+    {
+      "name": "unknown_action_blocked",
+      "request": {
+        "version": 3,
+        "request_id": "Q05",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "99",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 5
+      },
+      "expected": "BLOCKED"
+    },
+    {
+      "name": "missing_required_device_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q06",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "14",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 6
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "unexpected_arg_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q07",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {
+          "command": "noop"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 7
+      },
+      "expected": "BLOCKED"
+    },
+    {
+      "name": "next_sequence_valid",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 42
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R43",
+        "result": 0,
+        "epoch": 3,
+        "sequence": 43,
+        "delta": {
+          "bat": "94"
+        }
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "open_registered_app_semantic_valid",
+      "request": {
+        "version": 3,
+        "request_id": "Q08",
+        "namespace": "2",
+        "target": "Z",
+        "action_id": "01",
+        "typed_args": {
+          "app_id": "01"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 8
+      },
+      "expected": "VALID"
+    },
+    {
+      "name": "wrong_version_invalid",
+      "request": {
+        "version": 2,
+        "request_id": "Q09",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 9
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "malformed_request_id_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "9",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 10
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "namespace_mismatch_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q10",
+        "namespace": "3",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 10
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "typed_args_must_be_object",
+      "request": {
+        "version": 3,
+        "request_id": "Q11",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": [],
+        "flags": [],
+        "epoch": 1,
+        "sequence": 11
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "unexpected_noncommand_arg_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q12",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {
+          "extra": "x"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 12
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "invalid_device_token_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q13",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "14",
+        "typed_args": {
+          "device": "bad device"
+        },
+        "flags": [],
+        "epoch": 1,
+        "sequence": 13
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "flags_must_be_list",
+      "request": {
+        "version": 3,
+        "request_id": "Q14",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": "urgent",
+        "epoch": 1,
+        "sequence": 14
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "duplicate_flags_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q15",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [
+          "trace",
+          "trace"
+        ],
+        "epoch": 1,
+        "sequence": 15
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "invalid_parent_request_id",
+      "request": {
+        "version": 3,
+        "request_id": "Q16",
+        "parent_request_id": "?",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 16
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "zero_sequence_invalid",
+      "request": {
+        "version": 3,
+        "request_id": "Q17",
+        "namespace": "1",
+        "target": "Z",
+        "action_id": "16",
+        "typed_args": {},
+        "flags": [],
+        "epoch": 1,
+        "sequence": 0
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "state_unknown_key_invalid",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 43
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R44",
+        "result": 0,
+        "epoch": 3,
+        "sequence": 44,
+        "delta": {
+          "shell": "1"
+        }
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "state_bad_result_invalid",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 43
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R45",
+        "result": 99,
+        "epoch": 3,
+        "sequence": 44,
+        "delta": {}
+      },
+      "expected": "INVALID"
+    },
+    {
+      "name": "state_delta_value_invalid",
+      "state": {
+        "known_epoch": 3,
+        "known_sequence": 43
+      },
+      "incoming": {
+        "version": 3,
+        "request_id": "R46",
+        "result": 0,
+        "epoch": 3,
+        "sequence": 44,
+        "delta": {
+          "bat": "95 percent"
+        }
+      },
+      "expected": "INVALID"
+    }
+  ]
+}

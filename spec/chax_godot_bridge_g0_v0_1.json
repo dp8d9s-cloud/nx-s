@@ -1,0 +1,53 @@
+{
+  "schema_version": "chax.godot_bridge.g0.v0.1",
+  "status": "bootstrap_accepted_not_engine_executed",
+  "purpose": "deterministic trusted Godot-compatible source bridge for validated G0 GameDefinition",
+  "input": {
+    "kind": "validated_GameDefinition",
+    "canonical_game_id_required": true,
+    "raw_script_input": false,
+    "arbitrary_path_input": false
+  },
+  "output_files": [
+    "project.godot",
+    "scenes/main.tscn",
+    "scripts/chax_game_bridge.gd",
+    "game/game_manifest.json",
+    "game/bridge_manifest.json"
+  ],
+  "fixed_paths": {
+    "entry_scene": "res://scenes/main.tscn",
+    "game_manifest": "res://game/game_manifest.json",
+    "trusted_bridge_script": "res://scripts/chax_game_bridge.gd"
+  },
+  "determinism": [
+    "same canonical GameID produces the same ProjectID",
+    "same canonical GameID produces byte-identical project files",
+    "trusted project.godot, scene and GDScript templates are game-independent",
+    "game-specific data is carried only by canonical typed manifests"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "forbidden": [
+      "AI_authored_raw_GDScript",
+      "dynamic_eval_or_exec",
+      "process_spawn",
+      "network",
+      "arbitrary_file_path",
+      "native_code",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "engine_boundary": {
+    "godot_runtime_present_on_acceptance_host": false,
+    "source_generation_static_conformance_only": true,
+    "real_engine_execution_gate": "pending"
+  },
+  "acceptance": {
+    "focused_tests": "11/11 PASS",
+    "full_chax_pl_discovery": "484/484 PASS",
+    "canonical_game_id": "b4a7c360dc0ec3c5b439c54e8d98bf5215046dfe38827712fcd890fada8943b9",
+    "canonical_project_id": "3bfe26a855b5f5f949893645d2bb6b3f13482bb55792a857224d119c63ca8327"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": "chax.game_authoring.g4.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded deterministic AI level-authoring layer that uses registry-known pure-compute specialists and emits validated G3 Game HIR only",
+  "request": {
+    "required": [
+      "schema_version",
+      "request_id",
+      "seed",
+      "difficulty",
+      "layout_goal",
+      "stage_profile",
+      "player_profile",
+      "enemy_template",
+      "asset_profile"
+    ],
+    "unknown_fields": "reject",
+    "layout_goal": ["flow", "challenge"],
+    "stage_profile": ["stage_256x64_v1"],
+    "player_profile": ["player_basic_v1"],
+    "enemy_template": ["walker_basic_v1"],
+    "asset_profile": ["clean_platformer_v1"]
+  },
+  "specialists": {
+    "ortools": {
+      "operation": "solve_knap2_token",
+      "purpose": "choose one of two verified layout motifs under a fixed bounded motif budget"
+    },
+    "z3": {
+      "operation": "solve_sum2_token",
+      "purpose": "solve bounded hazard-position pair constraints"
+    },
+    "sympy": {
+      "operation": "simplify_eval_linear_token",
+      "purpose": "evaluate bounded goal-position formula"
+    }
+  },
+  "verified_layout_motifs": [
+    "flow_v1",
+    "challenge_v1"
+  ],
+  "determinism": [
+    "request is canonicalized with exact schema and bounded values",
+    "specialist problem tokens are generated only by trusted code from validated request fields",
+    "specialist result strings are parsed with fixed bounded grammars and verified against request-derived constraints",
+    "same request and specialist semantic results produce the same AuthoringID",
+    "same AuthoringID produces byte-identical G3 HIR",
+    "generated G3 HIR must compile through accepted G3 and all downstream G2/G1 validators"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "output_kind": "validated_G3_HIR_only",
+    "specialists_are_pure_compute_only": true,
+    "forbidden": [
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_audio_path",
+      "dynamic_import_from_request",
+      "eval",
+      "exec",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "18/18 PASS",
+    "full_chax_pl_discovery": "613/613 PASS",
+    "canonical_authoring_id": "a773f6da7f72080760054921e9e1276e2fc2be7e4504c9b99c6bfbc075ffbca1",
+    "canonical_hir_id": "1251f440e718baaba99a56093aef0fcc46673e1eb2d3cb392f61516ee4e356ce",
+    "canonical_action_id": "86f7b2714d7e0f1cc7f173dd77412764828e49b30e0b834745bb6e899f317b96",
+    "canonical_specialist_results": {
+      "ortools": "opt_x1_1_x2_0_value_10_weight_2",
+      "z3": "sat_x_140_y_200",
+      "sympy": "lin_c_2_k_0_v_240"
+    }
+  }
+}

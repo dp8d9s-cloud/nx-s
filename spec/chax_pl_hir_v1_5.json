@@ -1,0 +1,58 @@
+{
+  "schema_version": "chax.pl.specialist.v1.5.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "typed specialist request/result foundation for roadmap Phase G",
+  "identity": {
+    "request_id": "SHA-256(domain || canonical specialist request)",
+    "result_id": "SHA-256(domain || canonical specialist result without result_id)"
+  },
+  "request": {
+    "fields": [
+      "correlation_request_id:SAFE_TOKEN",
+      "node_id:SAFE_TOKEN",
+      "specialist_id:SAFE_TOKEN",
+      "operation_id:SAFE_TOKEN",
+      "typed_inputs:[{name:SAFE_TOKEN,kind:u64|token,value}]"
+    ]
+  },
+  "result": {
+    "fields": [
+      "specialist_request_id:sha256",
+      "specialist_id:SAFE_TOKEN",
+      "operation_id:SAFE_TOKEN",
+      "result_kind:u64|token",
+      "result_value:typed",
+      "provenance:{source_id:SAFE_TOKEN,source_revision:SAFE_TOKEN,record_id:SAFE_TOKEN}",
+      "verifier_status:verified"
+    ]
+  },
+  "authority": [
+    "specialist contracts grant no capability authority",
+    "v1.5 Memory bootstrap is read-only",
+    "no memory write, shell, network, side effect or confirmation-token authority"
+  ],
+  "providers": [
+    "memory.read_token(key:token)->token",
+    "mock.echo_u64(value:u64)->u64"
+  ],
+  "acceptance": {
+    "reference_conformance": "346/346 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "direct_memory_read_median_ns": 1700,
+      "cached_specialist_wrapper_median_ns": 33900,
+      "build_request_plus_execute_median_ns": 46700,
+      "fresh_registry_plus_build_execute_median_ns": 251200
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.specialist",
+      "request_id": "8a9a9ece40a32255d2e96ed7b540fc9c80ec211d4312a2afa902b496970d33fd",
+      "result_id": "e715c619432425e932abca34122ed816d14b412781e8dea5b7b79a5bc763cc53",
+      "value": "Sapporo",
+      "provenance": "memory.local/mem-r1/home",
+      "summary": "5/5 PASS",
+      "cold_launch_ms": 252,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

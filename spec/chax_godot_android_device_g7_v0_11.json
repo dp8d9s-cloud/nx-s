@@ -1,0 +1,85 @@
+{
+  "schema_version": "chax.godot_android_device.g7.v0.11",
+  "status": "fold8_runtime_accepted_cleaned_not_deployed",
+  "purpose": "real Galaxy Z Fold 8 isolated install/launch/runtime acceptance for the accepted G7 Android APK with before/after production-integrity proof",
+  "accepted_package": {
+    "package_shape_id": "16df525228c83f2bf1b6006badd696348ef797427729fdb839b17b444d1b95ae",
+    "apk_sha256": "4a0c43a715704a9cfb46a784a515919b021dda3add2c6118b166acd59434d12b",
+    "package_id": "com.kenta.chax.g7game",
+    "version_code": 1,
+    "version_name": "0.1.0",
+    "abi": "arm64-v8a",
+    "permissions": []
+  },
+  "device": {
+    "model": "SCG41",
+    "sdk": 37,
+    "abi": "arm64-v8a"
+  },
+  "production_before": {
+    "package_id": "com.kenta.foldlocalai.native",
+    "version_code": 49,
+    "version_name": "0.9.6",
+    "first_install_time": "2026-09-12 07:28:37",
+    "last_update_time": "2026-09-21 01:08:15",
+    "base_apk_path": "/data/app/~~hktyI4u56IC5rYLxtidefw==/com.kenta.foldlocalai.native-jdO63v9SLShWWmA1wIESFw==/base.apk"
+  },
+  "isolated_install": {
+    "package_absent_before": true,
+    "install_result": "Success",
+    "installed_apk_sha256": "4a0c43a715704a9cfb46a784a515919b021dda3add2c6118b166acd59434d12b",
+    "primary_cpu_abi": "arm64-v8a",
+    "version_code": 1,
+    "version_name": "0.1.0",
+    "first_install_time": "2026-09-21 03:22:43",
+    "last_update_time": "2026-09-21 03:22:43",
+    "requested_permissions_section_present": false
+  },
+  "runtime": {
+    "launch_component": "com.kenta.chax.g7game/com.godot.game.GodotAppLauncher",
+    "resolved_activity": "com.kenta.chax.g7game/com.godot.game.GodotApp",
+    "observed_pid": 8188,
+    "godot_version": "4.7.2.stable",
+    "godot_native_initialization_completed": true,
+    "godot_native_setup_completed": true,
+    "rendering_device": "opengl3",
+    "renderer": "gl_compatibility",
+    "surface_created": true,
+    "focused_root_task": true,
+    "process_foreground": true,
+    "display_sleeping_during_gate": true,
+    "fatal_exception": false,
+    "native_crash": false,
+    "script_or_parser_failure": false
+  },
+  "production_after": {
+    "package_id": "com.kenta.foldlocalai.native",
+    "version_code": 49,
+    "version_name": "0.9.6",
+    "first_install_time": "2026-09-12 07:28:37",
+    "last_update_time": "2026-09-21 01:08:15",
+    "base_apk_path": "/data/app/~~hktyI4u56IC5rYLxtidefw==/com.kenta.foldlocalai.native-jdO63v9SLShWWmA1wIESFw==/base.apk"
+  },
+  "cleanup": {
+    "isolated_uninstall_result": "Success",
+    "isolated_absent_after": true,
+    "production_unchanged_after_cleanup": true
+  },
+  "authority": {
+    "validator_is_pure": true,
+    "committed_adb_install_authority": false,
+    "production_overwrite": false,
+    "network_permission": false,
+    "extra_android_permissions": false
+  },
+  "acceptance": {
+    "focused_tests": "12/12 PASS",
+    "full_chax_pl_discovery": "865/865 PASS",
+    "device_acceptance_shape_id": "033b965f22bb792f4afd11f4c16039c0d1720738a60c7ca738892a5ba44a6267",
+    "device_evidence_id": "0230d71aa650e1ec519db5bd416f5f27cfba3b1ca2b31fc63ae71cd76285f18d",
+    "production_before_after_equal": true,
+    "installed_apk_matches_accepted_apk": true,
+    "runtime_gate": "accepted",
+    "cleanup_gate": "accepted"
+  }
+}

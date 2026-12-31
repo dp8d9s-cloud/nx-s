@@ -1,0 +1,14 @@
+{
+  "extension": "chax_pl_isa_v2_4_extension",
+  "status": "local revival draft (not in upstream CHA-X/PL)",
+  "base": "chax_pl_isa_v2_2_extension + TOKEN_TO_TEXT (v2.3)",
+  "new_opcodes": {
+    "0x50": {
+      "name": "TEXT_TO_U64",
+      "operands": ["reg", "reg"],
+      "semantics": "dst = strict decimal parse of TEXT src. Only 1-19 ASCII digits, value <= i64 max. Empty, signed, spaced, non-digit or overflowing input traps. No partial parses.",
+      "nx_s_item": "num",
+      "rationale": "Web input arrives as TEXT (query values). A strict, trapping parse keeps the fail-closed boundary: invalid input can never become a number silently."
+    }
+  }
+}

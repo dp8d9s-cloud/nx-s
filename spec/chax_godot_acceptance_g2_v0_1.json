@@ -1,0 +1,63 @@
+{
+  "schema_version": "chax.godot_acceptance.g2.v0.1",
+  "status": "native_engine_accepted_not_deployed",
+  "purpose": "bounded canonical materialization and real Godot 4 headless acceptance for the G2 generated project",
+  "materialization": {
+    "caller_supplied_root_only": true,
+    "g2_ir_supplied_output_path": false,
+    "exact_file_allowlist": [
+      "project.godot",
+      "scenes/main.tscn",
+      "scripts/chax_game_g2_bridge.gd",
+      "game/game_manifest.json",
+      "game/stage_manifest.json",
+      "game/action_manifest.json",
+      "game/bridge_manifest.json"
+    ],
+    "canonical_action_stage_project_and_hashes_required": true,
+    "reject_missing_extra_duplicate_or_traversal_paths": true,
+    "verify_written_bytes": true
+  },
+  "runtime_discovery": {
+    "explicit_path_supported": true,
+    "environment_variable": "CHAX_GODOT_BIN",
+    "path_names": ["godot4", "godot"],
+    "auto_download_or_install": false,
+    "version_probe_arguments": ["--headless", "--version"],
+    "required_major_version": 4,
+    "reject_unsupported_major_before_project_dispatch": true
+  },
+  "headless_command": [
+    "<godot_executable>",
+    "--headless",
+    "--path",
+    "<caller_materialized_project_root>",
+    "--quit-after",
+    "2"
+  ],
+  "authority": {
+    "g2_ir_controls_executable_path": false,
+    "g2_ir_controls_command_arguments": false,
+    "g2_ir_controls_output_root": false,
+    "auto_install_authority": false
+  },
+  "acceptance": {
+    "focused_harness_tests": "13/13 PASS",
+    "full_chax_pl_discovery": "579/579 PASS",
+    "bridge_revision": "godot-g2-source-v1",
+    "canonical_action_id": "86f7b2714d7e0f1cc7f173dd77412764828e49b30e0b834745bb6e899f317b96",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_project_id": "e0629ce0a6a7d7f605d6f55b35b905435265259d33151fa83773bb8fb6faae61",
+    "acceptance_host_runtime": "4.7.2.stable.official.ed1daf0bf",
+    "runtime_source": "official portable Godot_v4.7.2-stable_win64.exe.zip",
+    "runtime_executable_sha256": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+    "runtime_authenticode": {
+      "status": "Valid",
+      "signer": "Prehensile Tales B.V."
+    },
+    "headless_returncode": 0,
+    "headless_stderr_empty": true,
+    "parser_or_script_failure_markers": false,
+    "real_engine_execution_gate": "accepted"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "schema_version": "chax.game_world.g7.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "bounded canonical multi-stage world graph above accepted G3/G4/G5/G6",
+  "root": {
+    "required": [
+      "schema_version",
+      "world_id",
+      "entry_stage",
+      "stages",
+      "transitions",
+      "save_profile",
+      "world_profile",
+      "regression_plans"
+    ],
+    "unknown_fields": "reject"
+  },
+  "world": {
+    "stage_count_min": 2,
+    "stage_count_max": 16,
+    "transition_count_max": 64,
+    "all_stage_ids_unique": true,
+    "entry_stage_must_exist": true,
+    "all_stages_must_be_reachable_from_entry": true
+  },
+  "stage": {
+    "required": [
+      "id",
+      "hir",
+      "boss_profile",
+      "animation_profile",
+      "audio_profile"
+    ],
+    "hir_must_compile_through_G3": true,
+    "boss_profile_registry": [
+      "none_v1",
+      "boss_guardian_v1"
+    ],
+    "animation_profile_registry": [
+      "platformer_basic_v1",
+      "platformer_boss_v1"
+    ],
+    "audio_profile_registry": [
+      "platformer_stage_v1",
+      "platformer_boss_v1"
+    ]
+  },
+  "transition": {
+    "required": [
+      "id",
+      "from_stage",
+      "event",
+      "to_stage",
+      "unlock_stage"
+    ],
+    "events": [
+      "goal_reached",
+      "boss_defeated"
+    ],
+    "all_stage_refs_must_exist": true,
+    "duplicate_from_event_pairs_rejected": true
+  },
+  "save_profile": {
+    "required": [
+      "profile_id",
+      "slot_count",
+      "checkpoint_mode",
+      "persist_score",
+      "persist_unlocks"
+    ],
+    "profile_registry": [
+      "save_basic_v1"
+    ],
+    "slot_count_range": [1, 8],
+    "checkpoint_mode_registry": [
+      "latest_per_stage_v1"
+    ]
+  },
+  "world_profile": {
+    "required": [
+      "package_profile",
+      "render_profile",
+      "input_profile"
+    ],
+    "package_profile_registry": [
+      "desktop_android_v1"
+    ],
+    "render_profile_registry": [
+      "pixel_2d_v1"
+    ],
+    "input_profile_registry": [
+      "platformer_buttons_v1"
+    ]
+  },
+  "regression_plan": {
+    "required": [
+      "id",
+      "stage",
+      "bot_strategy",
+      "max_ticks",
+      "min_quality_score"
+    ],
+    "bot_strategy_registry": [
+      "right_jump_v1",
+      "right_no_jump_v1",
+      "idle_v1"
+    ],
+    "each_stage_requires_at_least_one_plan": true
+  },
+  "determinism": [
+    "stage list canonicalizes lexically by stage id",
+    "transitions canonicalize lexically by id",
+    "regression plans canonicalize lexically by id",
+    "same semantic world yields the same canonical manifest and WorldID",
+    "WorldID is domain-separated SHA-256 over canonical validated world data and compiled G3 identities"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "metadata_only_profiles": true,
+    "forbidden": [
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_resource_path",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "21/21 PASS",
+    "full_chax_pl_discovery": "672/672 PASS",
+    "canonical_world_id": "c64e55d2a81f2bb13a156de4c266ec8f0dba1c1d48a4b4b48eec2238499867b2",
+    "canonical_stage_hir_ids": {"g1_stage_01": "1251f440e718baaba99a56093aef0fcc46673e1eb2d3cb392f61516ee4e356ce", "g1_stage_02": "ed984fd212dd759b9fa09f3afa055ca363977212700b49da7ef9173115bc568b"},
+    "canonical_manifest_sha256": "4eed4a5a700eb8e4029c8e17d85bec0f81b77287b1886171026b07b24e10515f"
+  }
+}

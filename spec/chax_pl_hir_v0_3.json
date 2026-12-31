@@ -1,0 +1,63 @@
+{
+  "schema_version": "chax.pl.hir.v0.3.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.2.draft1",
+  "purpose": "named values, deterministic sequencing and conditional return without expanding the VM ISA",
+  "nodes": {
+    "NAMED_READ": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "read:VERIFIED_READ"
+      ],
+      "semantics": [
+        "name must be unique within one STRUCTURED_PROGRAM",
+        "read is independently registry/effect/result-contract validated",
+        "bindings execute in source order"
+      ]
+    },
+    "STRUCTURED_PROGRAM": {
+      "fields": [
+        "bindings:NAMED_READ[1..64]",
+        "condition_name:binding name whose read returns boolean",
+        "then_name:binding name returned when condition is true",
+        "else_name:binding name returned when condition is false"
+      ],
+      "semantics": [
+        "all bindings execute once in source order",
+        "condition binding must use VERIFIED_READ predicate!=none",
+        "then/else binding result kinds must match",
+        "result is selected by existing JMP_IF flow",
+        "no capability authority is added by naming or selection"
+      ],
+      "lowering": [
+        "each NAMED_READ lowers to a private function using VERIFIED_READ v0.1 lowering",
+        "entry function CALLs bindings in source order and stores each result in one register",
+        "entry JMP_IF selects one of the already-computed named values",
+        "entry RET returns selected register",
+        "only existing CALL/JMP_IF/RET control opcodes are used"
+      ]
+    }
+  },
+  "lowering_target": "CXP1/CXM1/CXB1 v0.1",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "reference conformance + deterministic bytes + Android acceptance before another HIR node family",
+  "acceptance": {
+    "reference_conformance": "127/127 full CHA-X/PL discovery PASS",
+    "android_fixture": {
+      "package": "com.kenta.chax.hirstructured",
+      "true_branch": "display=ON,order=16,17,16",
+      "false_branch": "battery=80,order=16,17,16",
+      "summary": "2/2 PASS",
+      "ground_truth_before": {
+        "battery": 80,
+        "display": "ON"
+      },
+      "ground_truth_after": {
+        "battery": 80,
+        "display": "ON"
+      },
+      "cold_launch_ms": 248,
+      "fatal": false
+    }
+  }
+}

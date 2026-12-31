@@ -1,0 +1,496 @@
+"""Build the NX-S showcase site (single NX-S program, in-language routing).
+
+Routes: / (landing), /fact?n=, /fib?n=, /prime?n=, /bench, /about.
+All HTML is assembled inside the NX-S program (list + join); user input
+is escaped (esc) and numbers go through the strict `num` parse.
+Segments use symbolic labels (j@name / ?@name) resolved by this script.
+"""
+import re
+from pathlib import Path
+
+from nx import with_checksum
+from nxstack import compile_nxs_package
+from build_game import GAME_FUNCTIONS, game_segments, guess_segments
+from build_harrier import build as _build_harrier
+
+GAME_SRC = _build_harrier()
+assert '"' not in GAME_SRC and "\\" not in GAME_SRC
+
+HARRIER_HTML_1 = (
+    "<div class='hero'><div class='logo' style='font-size:44px'>NX HARRIER</div>"
+    "<p class='tag'>疑似3Dシューティング。ゲームロジックの全て（敵・弾・当たり判定・スコア・出現管理）を "
+    "NX-S プログラムが毎フレーム計算し、JSは描画と入力だけを担います。</p></div>"
+    "<canvas id='cv' width='960' height='540' style='width:100%;background:rgb(11,6,32);"
+    "border:1px solid rgb(30,41,59);border-radius:12px;touch-action:none'></canvas>"
+    "<p class='sub'>操作： 矢印キーで移動 / Space か Z でショット / Enter でスタート。"
+    "スマホ・タブレットはドラッグで移動＋自動ショット、タップでスタート。</p>"
+    "<script type='text/plain' id='gsrc'>"
+)
+HARRIER_SHIM = (
+    "</script><script type='module'>"
+    "import { runProgram } from 'https://nxs-runtime.dp8d9s.workers.dev/runtime.mjs';"
+    "const SRC = document.getElementById('gsrc').textContent.trim();"
+    "const cv = document.getElementById('cv');"
+    "const ctx = cv.getContext('2d');"
+    "const PAL = ['#0b0620','#ffffff','#241243','#1a0533','#3d0a54','#12082e','#22d3ee','#ff2e88','#5b1049','#ff8c1a','#19f0ff','#7a4a21','#22c55e','#9ca3af','#facc15','#ef4444'];"
+    "const state = new Array(320).fill(0);"
+    "state[10] = (Date.now() % 2147483646) + 1;"
+    "state[15] = parseInt(localStorage.getItem('nxharrier_best') || '0', 10) || 0;"
+    "let keys = 0, touchBits = 0, frame = 0, best = state[15];"
+    "const KEYMAP = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, Space: 16, KeyZ: 16, Enter: 32 };"
+    "addEventListener('keydown', e => { const b = KEYMAP[e.code]; if (b) { keys |= b; e.preventDefault(); } });"
+    "addEventListener('keyup', e => { const b = KEYMAP[e.code]; if (b) keys &= ~b; });"
+    "function playerScreen() { const p = 218; return [480 + state[0] * p / 10000, 205 + 330 * p / 300 - state[1] * p / 10000]; }"
+    "function touchPos(t) { const r = cv.getBoundingClientRect(); return [(t.clientX - r.left) * 960 / r.width, (t.clientY - r.top) * 540 / r.height]; }"
+    "cv.addEventListener('touchstart', e => { e.preventDefault(); touchBits = 48; }, { passive: false });"
+    "cv.addEventListener('touchmove', e => { e.preventDefault(); const pos = touchPos(e.changedTouches[0]); const ps = playerScreen(); let b = 16; if (pos[0] < ps[0] - 24) b |= 1; if (pos[0] > ps[0] + 24) b |= 2; if (pos[1] < ps[1] - 24) b |= 4; if (pos[1] > ps[1] + 24) b |= 8; touchBits = b; }, { passive: false });"
+    "cv.addEventListener('touchend', e => { e.preventDefault(); touchBits = 0; }, { passive: false });"
+    "const cap = (ns, act) => { if (ns === 7 && act === 20) return { __result: true, value: [state, keys | touchBits, frame], code: 0, confidence: 255, delta: {} }; throw new Error('cap'); };"
+    "let AC = null;"
+    "function beep(f, t, type, g) { if (!AC) return; const o = AC.createOscillator(); const gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g, AC.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t); o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + t); }"
+    "function sfx(code) { if (!code) return; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { } } if (!AC) return; if (code === 1) beep(880, 0.08, 'square', 0.05); else if (code === 2) beep(160, 0.25, 'sawtooth', 0.12); else if (code === 3) beep(90, 0.4, 'sawtooth', 0.15); else if (code === 4) { beep(220, 0.7, 'triangle', 0.15); setTimeout(() => beep(110, 0.9, 'triangle', 0.15), 150); } }"
+    "function render(d) { ctx.save(); if (state[16] > 0) ctx.translate((Math.random() * 10 - 5) | 0, (Math.random() * 10 - 5) | 0); let i = 0; while (i < d.length) { const op = d[i++]; if (op === 1) { ctx.fillStyle = PAL[d[i + 4]]; ctx.fillRect(d[i], d[i + 1], d[i + 2], d[i + 3]); i += 5; } else if (op === 2) { ctx.fillStyle = PAL[d[i + 3]]; ctx.beginPath(); ctx.arc(d[i], d[i + 1], d[i + 2], 0, 6.2832); ctx.fill(); i += 4; } else if (op === 3) { ctx.strokeStyle = PAL[d[i + 4]]; ctx.lineWidth = d[i + 5]; ctx.beginPath(); ctx.moveTo(d[i], d[i + 1]); ctx.lineTo(d[i + 2], d[i + 3]); ctx.stroke(); i += 6; } else if (op === 4) { ctx.fillStyle = PAL[d[i + 4]]; ctx.font = 'bold ' + d[i + 3] + 'px monospace'; ctx.fillText(String.fromCharCode(d[i]), d[i + 1], d[i + 2] + d[i + 3]); i += 5; } else break; } ctx.restore(); }"
+    "let last = 0, acc = 0;"
+    "function loop(ts) { requestAnimationFrame(loop); if (!last) last = ts; acc += ts - last; last = ts; if (acc < 33) return; acc = 0; frame++; let draw = []; try { draw = runProgram(SRC, { cap, maxSteps: 200000 }); } catch (err) { draw = []; } render(draw); sfx(state[12]); if (state[15] !== best) { best = state[15]; try { localStorage.setItem('nxharrier_best', String(best)); } catch (err) { } } }"
+    "requestAnimationFrame(loop);"
+    "</script>"
+)
+assert '"' not in HARRIER_SHIM and "\\" not in HARRIER_SHIM
+
+HERE = Path(__file__).resolve().parent
+REG = HERE.parent / "spec" / "chax_web_registry.json"
+
+CSS = (
+    "<style>*{margin:0;box-sizing:border-box}"
+    "body{background:rgb(9,11,17);color:rgb(226,232,240);"
+    "font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.7}"
+    "a{color:rgb(103,232,249);text-decoration:none}"
+    "a:hover{text-decoration:underline}"
+    ".wrap{max-width:880px;margin:0 auto;padding:28px 20px 64px}"
+    "nav{display:flex;gap:16px;flex-wrap:wrap;padding:12px 0;"
+    "border-bottom:1px solid rgb(30,41,59);margin-bottom:8px}"
+    "nav b{color:rgb(226,232,240)}"
+    ".hero{padding:52px 0 20px}"
+    ".logo{font-size:68px;font-weight:800;letter-spacing:-2px;"
+    "background:linear-gradient(90deg,rgb(103,232,249),rgb(167,139,250));"
+    "-webkit-background-clip:text;background-clip:text;color:transparent}"
+    ".tag{font-size:19px;color:rgb(148,163,184)}"
+    ".card{background:rgb(15,23,42);border:1px solid rgb(30,41,59);"
+    "border-radius:14px;padding:22px;margin:16px 0}"
+    ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}"
+    ".num{font-size:29px;font-weight:700;color:rgb(103,232,249)}"
+    ".sub{color:rgb(148,163,184);font-size:14px}"
+    "input{background:rgb(2,6,23);border:1px solid rgb(51,65,85);"
+    "color:rgb(226,232,240);border-radius:8px;padding:8px 12px;font:inherit;width:110px}"
+    "button{background:rgb(8,145,178);color:rgb(255,255,255);border:0;"
+    "border-radius:8px;padding:8px 18px;font:inherit;cursor:pointer}"
+    "code{background:rgb(30,41,59);border-radius:6px;padding:2px 7px}"
+    "footer{margin-top:52px;color:rgb(100,116,139);font-size:13px;"
+    "border-top:1px solid rgb(30,41,59);padding-top:18px}"
+    "h2{margin:24px 0 8px}p{margin:8px 0}"
+    ".board{display:grid;grid-template-columns:repeat(3,92px);gap:8px;margin:18px 0}"
+    ".cell{display:flex;align-items:center;justify-content:center;height:92px;"
+    "font-size:32px;background:rgb(15,23,42);border:1px solid rgb(30,41,59);"
+    "border-radius:12px;color:rgb(226,232,240)}"
+    "a.cell:hover{border-color:rgb(103,232,249);text-decoration:none}"
+    ".cell.x{color:rgb(103,232,249)}.cell.o{color:rgb(167,139,250)}</style>"
+)
+HEAD = (
+    "<!doctype html><html lang='ja'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>NX-S — AIが書くための言語</title>" + CSS + "</head><body><div class='wrap'>"
+)
+NAV = (
+    "<nav><b>NX-S</b><a href='/'>Home</a><a href='/harrier'>ハリアー</a><a href='/game'>三目並べ</a><a href='/guess'>数当て</a><a href='/omikuji'>おみくじ</a><a href='/fact'>階乗</a>"
+    "<a href='/fib'>フィボナッチ</a><a href='/prime'>素数判定</a>"
+    "<a href='/bench'>ベンチ</a><a href='/about'>About</a></nav>"
+)
+FOOT = (
+    "<footer>このページのHTMLは、NX-Sプログラムがリクエストごとに生成しています。"
+    "Powered by NX-S / CHA-X — AIが書くための言語。</footer></div></body></html>"
+)
+
+
+def page(chunks):
+    """Items that assemble a page (list of chunks) into r3.
+
+    A chunk is one item (usually a literal or a register load), or a
+    list of items whose net effect leaves exactly one value on the
+    stack (e.g. ["<6", "str", "txt"]).
+    """
+    items = ["lst"]
+    for c in chunks:
+        if isinstance(c, list):
+            items += c
+        else:
+            items.append(c)
+        items.append("psh")
+    items += ['""', "join", ">3"]
+    return items
+
+
+SEGMENTS = [
+    ("start", [
+        "7", "1", "cap0", "val", ">0",
+        "<0", '"path"', "mget", ">1",
+        "<1", '"/"', "xeq", "?@home",
+        "<1", '"/game"', "xeq", "?@g_start",
+        "<1", '"/guess"', "xeq", "?@u_start",
+        "<1", '"/omikuji"', "xeq", "?@omikuji",
+        "<1", '"/harrier"', "xeq", "?@harrier",
+        "<1", '"/fact"', "xeq", "?@fact",
+        "<1", '"/fib"', "xeq", "?@fib",
+        "<1", '"/prime"', "xeq", "?@prime",
+        "<1", '"/bench"', "xeq", "?@bench",
+        "<1", '"/about"', "xeq", "?@about",
+        "404", ">4",
+    ] + page([f'"{HEAD}"', f'"{NAV}"',
+              '"<h2>404 — ページがありません</h2><p><a href=\'/\'>Homeへ戻る</a></p>"',
+              f'"{FOOT}"']) + [
+        "j@end",
+    ]),
+    # ---- home ----
+    ("home", [
+        "200", ">4",
+        "<0", '"query"', "mget", ">1",
+        "<1", '"name"', "has", "?@named",
+        '"ゲスト"', ">2",
+        "j@gotname",
+    ]),
+    ("named", [
+        "<1", '"name"', "mget", ">2",
+    ]),
+    ("gotname", [
+        "<2", "esc", ">2",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<div class=\'hero\'><div class=\'logo\'>NX-S</div>"',
+        '"<p class=\'tag\'>AIが書くためだけに設計された、実行できる言語。</p></div>"',
+        '"<div class=\'card\'><p>ようこそ、"',
+        "<2", '" さん。</p><p class=\'sub\'>このサイトはNX-Sのプログラムが'
+        'サーバー側で組み立てています。HTMLも、計算も、ルーティングも全部NX-Sです。</p></div>"',
+        '"<div class=\'grid\'>"',
+        '"<div class=\'card\'><div class=\'num\'>606</div><p>生成トークン（16課題）</p>'
+        '<p class=\'sub\'>Bloodは1,152 — 約半分で同じ課題を全正解</p></div>"',
+        '"<div class=\'card\'><div class=\'num\'>5.4 ns</div><p>1命令あたり（C変換）</p>'
+        '<p class=\'sub\'>ネイティブのBlood（6.0 ns）を逆転 — インタプリタの壁を越えた</p></div>"',
+        '"<div class=\'card\'><div class=\'num\'>16 KB</div><p>配布バイナリ</p>'
+        '<p class=\'sub\'>Bloodは127 KB — 約7.8倍軽い</p></div>"',
+        '"<div class=\'card\'><div class=\'num\'>9勝0敗</div><p>対Blood全面対決（互角2）</p>'
+        '<p class=\'sub\'>テキスト生成でも 11.2 vs 12.0 µs で逆転 — 全軸で負けなし</p></div>"',
+        '"</div>"',
+        '"<h2>遊んでみる</h2><div class=\'grid\'>"',
+        '"<div class=\'card\'><p><b>階乗</b></p><form action=\'/fact\' method=\'get\'>'
+        '<input name=\'n\' type=\'number\' min=\'0\' max=\'20\' value=\'5\'> '
+        '<button>計算</button></form></div>"',
+        '"<div class=\'card\'><p><b>フィボナッチ</b></p><form action=\'/fib\' method=\'get\'>'
+        '<input name=\'n\' type=\'number\' min=\'1\' max=\'90\' value=\'10\'> '
+        '<button>計算</button></form></div>"',
+        '"<div class=\'card\'><p><b>素数判定</b></p><form action=\'/prime\' method=\'get\'>'
+        '<input name=\'n\' type=\'number\' min=\'2\' max=\'1000000\' value=\'97\'> '
+        '<button>判定</button></form></div>"',
+        '"<div class=\'card\'><p><b>NX HARRIER</b></p><p>疑似3Dシューティング。ゲームロジック全部を NX-S で書き、'
+        'ブラウザで毎フレーム実行しています。</p>'
+        '<p><a href=\'/harrier\'>出撃する</a></p></div>"',
+        '"<div class=\'card\'><p><b>三目並べ</b></p><p>CPU と対戦。盤面は3進数の数字ひとつで URL に載っています。</p>'
+        '<p><a href=\'/game\'>対戦する</a></p></div>"',
+        '"<div class=\'card\'><p><b>数当てゲーム</b></p><p>部屋番号ごとに決まる 1〜100 の数を当てるゲーム。</p>'
+        '<p><a href=\'/guess\'>遊ぶ</a></p></div>"',
+        '"</div>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- omikuji (HOST_RANDOM capability) ----
+    ("omikuji", [
+        "200", ">4",
+        "7", "2", "cap0", "val", "5", "mod", ">5",
+        "<5", "0", "eq", "?@omi0",
+        "<5", "1", "eq", "?@omi1",
+        "<5", "2", "eq", "?@omi2",
+        "<5", "3", "eq", "?@omi3",
+        '"凶"', ">6",
+        "j@omi_show",
+    ]),
+    ("omi0", ['"大吉"', ">6", "j@omi_show"]),
+    ("omi1", ['"吉"', ">6", "j@omi_show"]),
+    ("omi2", ['"中吉"', ">6", "j@omi_show"]),
+    ("omi3", ['"小吉"', ">6", "j@omi_show"]),
+    ("omi_show", page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>おみくじ</h2><div class=\'card\'><div class=\'num\'>"',
+        "<6",
+        '"</div><p>NX-S の乱数 capability（HOST_RANDOM）で引いています。'
+        '開くたびに結果が変わります。</p>'
+        '<p><a href=\'/omikuji\'>もう一度引く</a> ／ '
+        '<a href=\'/\'>Homeへ戻る</a></p></div>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- factorial ----
+    ("fact", [
+        "200", ">4",
+        "<0", '"query"', "mget", ">1",
+        "<1", '"n"', "has", "?@fact_n",
+        "5", ">5",
+        "j@fact_chk",
+    ]),
+    ("fact_n", [
+        "<1", '"n"', "mget", "num", ">5",
+    ]),
+    ("fact_chk", [
+        "<5", "20", "swp", "lt", "?@fact_big",  # 20 < n -> too big
+        "<5", "cl1.1", ">6",
+        # expansion list: n, n-1, ..., 1 (or just 1 when n == 0)
+        "lst", ">7",
+        "<5", "0", "eq", "?@fact_one",
+        "<5", ">8",
+        "j@fact_loop",
+    ]),
+    ("fact_one", [
+        "1", ">8",
+    ]),
+    ("fact_loop", [
+        "<8", "0", "eq", "?@fact_done",
+        "<7", "<8", "psh", ">7",
+        "<8", "1", "-", ">8",
+        "j@fact_loop",
+    ]),
+    ("fact_done", [
+        "<7", '" × "', "join", ">7",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>階乗</h2><div class=\'card\'><p class=\'num\'>"',
+        "<7",
+        '" = "',
+        ["<6", "str", "txt"],
+        '"</p><p class=\'sub\'>"',
+        ["<5", "str", "txt"],
+        '"! を再帰関数で計算しました。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    ("fact_big", [
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>階乗</h2><div class=\'card\'><p>n は 20 までです'
+        '（21! は64bit整数に収まりません）。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- fibonacci ----
+    ("fib", [
+        "200", ">4",
+        "<0", '"query"', "mget", ">1",
+        "<1", '"n"', "has", "?@fib_n",
+        "10", ">5",
+        "j@fib_chk",
+    ]),
+    ("fib_n", [
+        "<1", '"n"', "mget", "num", ">5",
+    ]),
+    ("fib_chk", [
+        "<5", "90", "swp", "lt", "?@fib_big",
+        "<5", "0", "eq", "?@fib_big",
+        "lst", ">7",
+        "0", ">8",          # a
+        "1", ">9",          # b
+        "0", ">10",         # i
+    ]),
+    ("fib_loop", [
+        "<10", "<5", "lt", "?@fib_body",
+        "j@fib_done",
+    ]),
+    ("fib_body", [
+        "<7", "<8", "psh", ">7",
+        "<8", "<9", "+", "<9", ">8", ">9",
+        "<10", "1", "+", ">10",
+        "j@fib_loop",
+    ]),
+    ("fib_done", [
+        "<7", '", "', "join", ">7",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>フィボナッチ数列</h2><div class=\'card\'><p>F(0) から F("',
+        ["<5", "str", "txt"],
+        '"-1) まで：</p><p class=\'num\' style=\'font-size:19px\'>"',
+        "<7",
+        '"</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    ("fib_big", [
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>フィボナッチ</h2><div class=\'card\'><p>n は 1 から 90 の間でお願いします。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- prime ----
+    ("prime", [
+        "200", ">4",
+        "<0", '"query"', "mget", ">1",
+        "<1", '"n"', "has", "?@prime_n",
+        "97", ">5",
+        "j@prime_chk",
+    ]),
+    ("prime_n", [
+        "<1", '"n"', "mget", "num", ">5",
+    ]),
+    ("prime_chk", [
+        "<5", "2", "lt", "?@prime_bad",              # n < 2 -> bad
+        "1000000", "<5", "lt", "?@prime_bad",        # 1e6 < n -> bad
+        "2", ">8",          # d
+        "0", ">9",          # found divisor (0 = none)
+    ]),
+    ("prime_loop", [
+        "<8", "<8", "*", "<5", "swp", "lt", "?@prime_done",  # n < d*d -> done
+        "<5", "dup", "<8", "/", "<8", "*", "-", "0", "eq", "?@prime_div",
+        "<8", "1", "+", ">8",
+        "j@prime_loop",
+    ]),
+    ("prime_div", [
+        "<8", ">9",
+        "j@prime_done",
+    ]),
+    ("prime_done", [
+        "<9", "0", "eq", "?@prime_yes",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>素数判定</h2><div class=\'card\'><p class=\'num\'>"',
+        ["<5", "str", "txt"],
+        '" = "',
+        ["<9", "str", "txt"],
+        '" × "',
+        ["<5", "<9", "/", "str", "txt"],
+        '"</p><p>素数ではありません。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    ("prime_yes", [
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>素数判定</h2><div class=\'card\'><p class=\'num\'>"',
+        ["<5", "str", "txt"],
+        '"</p><p>素数です。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    ("prime_bad", [
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>素数判定</h2><div class=\'card\'><p>n は 2 以上 1,000,000 以下でお願いします。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- bench ----
+    ("bench", [
+        "200", ">4",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>ベンチマーク — Blood との直接対決</h2>"',
+        '"<div class=\'card\'><p><b>AI生成（同一モデル・同一8課題×2）</b></p>'
+        '<p>成功率：全形式 16/16</p>'
+        '<p>生成トークン：NX-S <span class=\'num\'>606</span> / Python 622 / Blood 1,152</p></div>"',
+        '"<div class=\'card\'><p><b>実行速度（剰余ループ・ns/命令）</b></p>'
+        '<p>NX-S（C変換）<span class=\'num\'>5.42</span> / Blood（ネイティブ）6.03 / NX-S（JS）296 / NX-S（Python VM）10,731</p></div>"',
+        '"<div class=\'card\'><p><b>テキスト生成（30,000文字の構築・µs）</b></p>'
+        '<p>NX-S（C変換）<span class=\'num\'>11.2</span> / Blood 12.0 — エスケープ解析とロープ構造のビルダーで逆転</p></div>"',
+        '"<div class=\'card\'><p><b>float（sqrt 20万回の合計・ms）</b></p>'
+        '<p>NX-S 0.86 / Blood 0.87 — 互角</p></div>"',
+        '"<div class=\'card\'><p><b>全面対決スコア</b></p>'
+        '<p>勝ち9（生成トークン／整数／テキスト／サイズ／ビルド／正規表現／例外／権限境界）・互角2（float／JSON）・負け0</p></div>"',
+        '"<div class=\'card\'><p><b>配布とビルド</b></p>'
+        '<p>バイナリ：NX-S 16 KB / Blood 127 KB</p><p>ビルド時間：NX-S 0.08秒 / Blood 2.6秒</p></div>"',
+        '"<div class=\'card\'><p><b>トークン効率（同一プログラム）</b></p>'
+        '<p>NX-S は Python 比 −18%、旧NX比 −43%（cl100k／Qwen両トークナイザで同順位）</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    # ---- about ----
+    ("about", [
+        "200", ">4",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>About NX-S</h2>"',
+        '"<div class=\'card\'><p>NX-S は、ちゃ（dots）が2026年9月に作った AI/Executor 向け言語 '
+        'CHA-X/PL を土台に、人間の可読性を捨てて AI の生成に全振りした新しい生成面です。</p></div>"',
+        '"<div class=\'card\'><p><b>設計の柱</b></p>'
+        '<p>・書き方は1通りだけ（canonical）— 迷う余地を文法から消す</p>'
+        '<p>・スタック式でトークンを最小化 — レジスタ番地を書かない</p>'
+        '<p>・チェックサム付き — 壊れた生成は実行前に落ちる</p>'
+        '<p>・権限は capability 境界で fail-closed — 許可された操作しか呼べない</p>'
+        '<p>・TEXT型で文字列を隔離 — 入力はエスケープなしにHTMLへ混ざらない</p></div>"',
+        '"<div class=\'card\'><p><b>実行の道は3つ</b></p>'
+        '<p>参照VM（Python）／ JSランタイム（このサイト）／ C変換（ネイティブ）。'
+        '同じプログラムが全部で動きます。C変換は型付きコード生成・エスケープ解析・'
+        'ロープ構造ビルダーで、テキスト生成でもネイティブ言語を上回ります。</p></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
+    ("harrier", [
+        "200", ">4",
+    ] + page([f'"{HEAD}"', f'"{NAV}"', f'"{HARRIER_HTML_1}"',
+              f'"{GAME_SRC}"', f'"{HARRIER_SHIM}"', f'"{FOOT}"']) + [
+        "j@end",
+    ]),
+    ("end", [
+        "map", '"status"', "<4", "set", '"body"', "<3", "set", "ret",
+    ]),
+    ("fn1", [
+        "fn1.1",
+        "dup", "2", "lt", "?10",
+        "dup", "1", "-", "cl1.1", "*", "j10",
+        ">2", "<2", "ret",
+    ]),
+]
+
+# Game segments go into main flow just before the shared "end" segment;
+# game functions are appended after fn1 (function sections trail main).
+_end_idx = next(i for i, (name, _) in enumerate(SEGMENTS) if name == "end")
+SEGMENTS[_end_idx:_end_idx] = (game_segments(page, HEAD, NAV, FOOT)
+                               + guess_segments(page, HEAD, NAV, FOOT))
+SEGMENTS += GAME_FUNCTIONS
+
+
+def build() -> str:
+    labels: dict[str, int] = {}
+    items: list[str] = []
+    for name, segment in SEGMENTS:
+        labels[name] = len(items)
+        items.extend(segment)
+    resolved = []
+    for item in items:
+        m = re.fullmatch(r"([j?])@(\w+)", item)
+        if m:
+            resolved.append(f"{m.group(1)}{labels[m.group(2)]}")
+        else:
+            resolved.append(item)
+    return "s1 " + " ".join(resolved)
+
+
+if __name__ == "__main__":
+    source = with_checksum(build())
+    (HERE / "site.nxs").write_text(source + "\n", encoding="utf-8")
+    package = compile_nxs_package(source, registry_path=REG)
+    (HERE / "site.cxp1").write_bytes(package)
+    print(f"source: {len(source)} chars, package: {len(package)} bytes")

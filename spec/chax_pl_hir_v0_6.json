@@ -1,0 +1,58 @@
+{
+  "schema_version": "chax.pl.hir.v0.6.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.5.draft1",
+  "purpose": "canonical optimization of the accepted pure named-expression DAG without changing authority or VM semantics",
+  "passes": [
+    "dependency analysis",
+    "safe constant folding for provably non-trapping U64 arithmetic",
+    "common-subexpression elimination",
+    "alias propagation",
+    "dead total-expression elimination",
+    "dead literal elimination"
+  ],
+  "invariants": [
+    "capability reads are never removed or reordered",
+    "VERIFY behavior is unchanged",
+    "observable arithmetic traps are preserved",
+    "optimized and unoptimized result plus capability trace must match",
+    "output is deterministic",
+    "no VM opcode or capability authority is added"
+  ],
+  "initial_safety_scope": [
+    "constant folding skips any operation that would overflow, underflow or divide by zero",
+    "dead-code elimination removes Compare/Bool expressions and literals only; non-folded ARITH remains observable because it may trap",
+    "CSE may merge identical immutable pure expressions because a failing first instance prevents later execution and a successful instance is repeatable"
+  ],
+  "promotion_rule": "show semantic/capability-trace parity plus measurable CXP1 byte, register or VM-step reduction in Reference VM and isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "176/176 full CHA-X/PL discovery PASS",
+    "benchmark": {
+      "raw_bytes": 326,
+      "optimized_bytes": 194,
+      "bytes_reduction_percent": 40.49,
+      "raw_registers": 26,
+      "optimized_registers": 11,
+      "register_reduction_percent": 57.69,
+      "raw_steps": 46,
+      "optimized_steps": 27,
+      "step_reduction_percent": 41.3,
+      "result_parity": true,
+      "capability_trace_parity": true
+    },
+    "android_fixture": {
+      "package": "com.kenta.chax.hiropt",
+      "battery": 67,
+      "raw_result": 68,
+      "optimized_result": 68,
+      "raw_calls16": 1,
+      "optimized_calls16": 1,
+      "raw_bytes": 326,
+      "optimized_bytes": 194,
+      "summary": "4/4 PASS",
+      "cold_launch_ms": 307,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}

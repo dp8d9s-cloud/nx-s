@@ -1,0 +1,118 @@
+{
+  "schema_version": "chax.game_playtest.g5.v0.1.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "deterministic automated playtest, telemetry, verifier/judge and proposal-only repair evidence above accepted G4/G3/G2",
+  "input": {
+    "authored_game_kind": "validated_AuthoredGamePlan",
+    "plan_required": [
+      "schema_version",
+      "plan_name",
+      "bot_strategy",
+      "max_ticks",
+      "stuck_window",
+      "progress_step",
+      "repair_policy"
+    ],
+    "unknown_fields": "reject",
+    "bot_strategy": [
+      "right_jump_v1",
+      "right_no_jump_v1",
+      "idle_v1"
+    ],
+    "repair_policy": [
+      "proposal_only_v1"
+    ]
+  },
+  "reference_runtime": {
+    "engine": "ReferenceEngineBridge",
+    "uses_pinned_g2_base_game": true,
+    "input_ticks_sequential": true,
+    "left_right_mutually_exclusive": true,
+    "max_ticks": 512
+  },
+  "telemetry": {
+    "frame_fields": [
+      "tick",
+      "input",
+      "status",
+      "player_x",
+      "player_y",
+      "velocity_x",
+      "velocity_y",
+      "grounded",
+      "state_hash",
+      "events"
+    ],
+    "synthetic_events": [
+      "progress",
+      "stuck"
+    ],
+    "runtime_events_passthrough": [
+      "landed",
+      "player_dead",
+      "goal_reached"
+    ],
+    "metrics": [
+      "frames_executed",
+      "max_player_x",
+      "progress_units",
+      "goal_count",
+      "death_count",
+      "stuck_count",
+      "landed_count",
+      "quality_score"
+    ]
+  },
+  "verification": {
+    "provider": "verifier",
+    "range_operation": "assert_range_token",
+    "judge_operation": "judge_min3_token",
+    "quality_score_range": [0, 100],
+    "repair_candidates": [
+      "player_move_speed",
+      "player_invulnerability_ticks",
+      "platform_phase_ticks"
+    ]
+  },
+  "repair": {
+    "auto_apply": false,
+    "output_kind": "typed_G3_parameter_proposal_only",
+    "allowed_targets": [
+      "player.move_speed",
+      "player.invulnerability_ticks",
+      "platforms.platform_01.phase_ticks"
+    ]
+  },
+  "determinism": [
+    "same authored game and canonical playtest plan produces the same PlanHash and planned ReplayID",
+    "same reference execution produces byte-identical ordered frame telemetry and TelemetryID",
+    "EvidenceID hashes game/plan/replay/telemetry/metrics/verifier/judge/proposal",
+    "repair proposals never mutate the authored game"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "reference_execution_only": true,
+    "forbidden": [
+      "auto_patch_apply",
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "19/19 PASS",
+    "full_chax_pl_discovery": "632/632 PASS",
+    "canonical_authoring_id": "a773f6da7f72080760054921e9e1276e2fc2be7e4504c9b99c6bfbc075ffbca1",
+    "canonical_plan_hash": "c1721bb29b63e9e8935e928572d9d12f7b9cd0f04d8548aba1af7ffbe01bda35",
+    "canonical_replay_id": "5d03b5836752de2e0b9021a85873861b288b7cf273a5c2b1f4563468a10b62f8",
+    "canonical_telemetry_id": "9132dd38d7519b29636fc4cfe302d41c65256a02cfc41ecac1779d98744a035c",
+    "canonical_evidence_id": "bed3b1de873d5effadf1873265627b04ec52c0d6da52471a5cfbe789c9a2102c",
+    "canonical_outcome": "goal",
+    "canonical_quality_score": 100
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": "chax.godot_android_visual_gameplay.g7.v0.14",
+  "status": "fold8_visual_gameplay_accepted_cleaned_not_deployed",
+  "purpose": "isolated Fold 8 visual gameplay acceptance using the accepted G7 world runtime plus trusted touch controls and HUD",
+  "package": {
+    "package_id": "com.kenta.chax.g7game.visual",
+    "application_name": "CHA-X G7 Visual",
+    "version_code": 14,
+    "version_name": "0.14.0",
+    "abi": [
+      "arm64-v8a"
+    ],
+    "permissions": []
+  },
+  "visual_overlay": {
+    "base_gameplay_files_preserved": true,
+    "scene_patch": "adds one trusted visual overlay child only",
+    "background": "dark_navy_v1",
+    "hud": [
+      "title",
+      "stage",
+      "score",
+      "controls_hint",
+      "player_position"
+    ],
+    "touch_controls": [
+      "ui_left",
+      "ui_right",
+      "ui_accept"
+    ],
+    "player_marker": "magenta_acceptance_outline",
+    "mobile_camera_acceptance_correction": true,
+    "gameplay_actions_unchanged": true
+  },
+  "visual_acceptance": {
+    "foreground_package_required": true,
+    "screenshot_evidence_required": true,
+    "runtime_player_position_required": true,
+    "visible_marker_required": true,
+    "right_touch_movement_required": true,
+    "screen_space_motion_not_required": "camera_follow_may_hold_player near a stable screen position; world-space player X evidence is authoritative for movement",
+    "sticky_input_release_required": true,
+    "post_release_stop_required": true,
+    "horizontal_world_boundary_required": true
+  },
+  "authority": {
+    "acceptance_only": true,
+    "adds_external_authority": false,
+    "network_permission": false,
+    "filesystem_write": false,
+    "arbitrary_path": false,
+    "process_spawn": false,
+    "shell": false,
+    "production_package_mutation": false
+  },
+  "production_baseline": {
+    "package_id": "com.kenta.foldlocalai.native",
+    "version_code": 56,
+    "version_name": "0.9.13",
+    "first_install_time": "2026-09-12 07:28:37",
+    "last_update_time": "2026-09-21 23:51:57",
+    "base_apk_path": "/data/app/~~pK_VdNT8X3EAIUw6ZK3pdQ==/com.kenta.foldlocalai.native--UgYYSbsGE-LvlRI9PWTOg==/base.apk"
+  },
+  "acceptance": {
+    "focused_tests": "20/20 PASS",
+    "full_chax_pl_discovery": "953/953 PASS",
+    "visual_shape_id": "62cf444f864fbdaa7aa1a91cf285169fb7de3f6d7f3537d01cd5e602b2c47473",
+    "overlay_script_sha256": "f9f0fdc1ec0deb8296913d6cf6d46cf0f28601d59a43d0af5dbf1f4d5f144b3a",
+    "packaged_project_godot_sha256": "2d68b200630fd6f0dda3edec0cd63b6eddb34e05d02073eb44645c2c8d648208",
+    "patched_scene_sha256": "8fb18b15833c8a414ceed5ced93e1c9db08e1c38d174a5d157915ad90ce1b2ea",
+    "export_preset_sha256": "39c3d99cb028629f6dd68c4042d12802b54b1c809443b80648f179f9f361a2ac",
+    "apk_sha256": "c8f1ac9af07e828c9c594d5db545d1651f5426ae3984f052ef01c0904ec8b031",
+    "screenshot_sha256": "ac14f468381bac57debbea47475305d1781e77c7c7455523e70288e467b2be56",
+    "screenshot_summary": {
+      "width": 1952,
+      "height": 1236,
+      "background_rgb": [
+        18,
+        24,
+        37
+      ],
+      "background_pixels": 1886554,
+      "player_rgb": [
+        83,
+        138,
+        235
+      ],
+      "player_pixels": 1830,
+      "platform_rgb": [
+        89,
+        89,
+        101
+      ],
+      "platform_pixels": 62525,
+      "marker_rgb": [
+        234,
+        51,
+        247
+      ],
+      "marker_pixels": 1240,
+      "marker_bbox": [
+        54,
+        726,
+        97,
+        799
+      ],
+      "player_crop_player_pixels": 1830
+    },
+    "touch_evidence_line": "CHAX_G7_VISUAL_TOUCH|action=ui_right|before_x=40.0|after_x=1416.0|delta_x=1376.0|status=PASS",
+    "device_visual_evidence_id": "1f4ded58e9d6a6f6eaefa5051e0b63112b67af0cdd05309405c0c6460007e37a",
+    "runtime_player_delta_x": 1376.0,
+    "runtime_errors": [],
+    "production_before_after_equal": true,
+    "visual_fixture_removed": true,
+    "cleanup_gate": "accepted",
+    "fold8_visual_gameplay_gate": "accepted",
+    "screenshot_after_sha256": "9f8c2e93ee7a7b8506a41d145278bc46666c5a310d12caf9aec3718c18b4ef3e",
+    "marker_before_cx": 75.5,
+    "marker_after_cx": 975.5,
+    "marker_screen_delta_px": 900.0,
+    "marker_before_pixels": 1240,
+    "marker_after_pixels": 1240,
+    "marker_before_bbox": [
+      54,
+      726,
+      97,
+      799
+    ],
+    "marker_after_bbox": [
+      954,
+      726,
+      997,
+      799
+    ],
+    "stop_evidence_line": "CHAX_G7_VISUAL_STOP|release_x=1416.0|after_wait_x=1416.0|delta_x=0.0|status=PASS",
+    "post_release_delta_x": 0.0,
+    "sticky_input_timeout_ms": 1500,
+    "post_release_observation_ms": 700
+  }
+}

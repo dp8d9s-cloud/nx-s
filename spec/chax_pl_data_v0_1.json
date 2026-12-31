@@ -1,0 +1,32 @@
+{
+  "schema_version": "chax.pl.data.v0.1.draft1",
+  "status": "draft_not_deployed",
+  "magic": "CXD1",
+  "version": 1,
+  "encoding": [
+    "magic:4bytes",
+    "version:u8",
+    "constant_count:uleb128",
+    "entries:constant_id_sorted"
+  ],
+  "entry": [
+    "constant_id:uleb128",
+    "type:u8",
+    "payload_length:uleb128",
+    "payload:bytes"
+  ],
+  "types": {
+    "01": "U64 little-endian 8 bytes",
+    "02": "I64 little-endian 8 bytes two's complement",
+    "03": "BOOL one byte 00 or 01",
+    "04": "UTF8 canonical UTF-8 bytes",
+    "05": "BYTES opaque bytes"
+  },
+  "rules": [
+    "constant ids unique and 0..65535",
+    "entries serialize in ascending constant id order",
+    "invalid UTF-8 rejected",
+    "fixed-width scalar payload lengths exact",
+    "bool payload only 00 or 01"
+  ]
+}

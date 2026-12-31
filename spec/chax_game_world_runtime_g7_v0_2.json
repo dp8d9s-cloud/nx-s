@@ -1,0 +1,90 @@
+{
+  "schema_version": "chax.game_world_runtime.g7.v0.2.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "purpose": "typed immutable WorldSaveState, declared-transition reduction and deterministic cross-stage regression execution above accepted G7 phase-1 WorldGraph",
+  "save_state": {
+    "schema_version": "chax.game_world_save.g7.v0.2.draft1",
+    "required": [
+      "schema_version",
+      "world_id",
+      "current_stage",
+      "unlocked_stages",
+      "stage_states"
+    ],
+    "stage_state_required": [
+      "stage",
+      "checkpoint",
+      "score"
+    ],
+    "checkpoint_none_token": "none_v1",
+    "score_range": [0, 1000000000],
+    "rules": [
+      "world_id must equal accepted WorldGraph WorldID",
+      "current stage must exist and be unlocked",
+      "unlocked stages are unique canonical lexical stage IDs and include entry stage",
+      "exactly one stage-state record exists for every declared stage",
+      "non-none checkpoint IDs must exist in that stage's accepted G3 checkpoint list",
+      "SaveStateID is domain-separated SHA-256 over canonical state"
+    ]
+  },
+  "transition_reducer": {
+    "input_event_registry": [
+      "goal_reached",
+      "boss_defeated"
+    ],
+    "rules": [
+      "only a declared (current_stage,event) WorldGraph edge may reduce state",
+      "to_stage and unlock_stage are added to unlocked stages",
+      "current_stage becomes declared to_stage",
+      "stage progress snapshots are preserved",
+      "TransitionResultID hashes prior SaveStateID, transition ID, event and next SaveStateID"
+    ]
+  },
+  "progress_update": {
+    "current_stage_only": true,
+    "checkpoint_must_be_none_or_declared": true,
+    "score_range": [0, 1000000000],
+    "immutable_new_save_state": true
+  },
+  "world_regression": {
+    "runtime": "accepted G5 deterministic playtest over accepted G3/G2 stage",
+    "fixed_trusted_playtest_fields": {
+      "stuck_window": 8,
+      "progress_step": 16,
+      "repair_policy": "proposal_only_v1"
+    },
+    "rules": [
+      "each accepted G7 regression-plan reference executes exactly once",
+      "plan order canonicalizes lexically by plan ID",
+      "stage AuthoredGamePlan wrapper identity is domain-separated and deterministic",
+      "each result retains G5 EvidenceID, outcome and quality score",
+      "a plan passes iff quality score is at least its declared minimum",
+      "WorldRegression status is PASS iff every plan passes",
+      "WorldRegressionID hashes WorldID and canonical ordered plan results"
+    ]
+  },
+  "authority": {
+    "adds_external_authority": false,
+    "reference_runtime_only": true,
+    "forbidden": [
+      "raw_code",
+      "raw_engine_script",
+      "arbitrary_file_path",
+      "arbitrary_resource_path",
+      "filesystem_io",
+      "network",
+      "process_spawn",
+      "shell",
+      "native_code"
+    ]
+  },
+  "acceptance": {
+    "focused_tests": "22/22 PASS",
+    "full_chax_pl_discovery": "694/694 PASS",
+    "canonical_initial_save_state_id": "8b676eb55a0006cabebb01deeaf93bc976e8f15da81261f41a7c53864b257a8d",
+    "canonical_transition_result_id": "62c4bf66a333a23dbb6d22981ceae01dc6eb27e2190de074130faf5b6538fd3d",
+    "canonical_world_regression_id": "03f73ec75ba3e58dc407cd666df5c1b5baa8365b374205054eeff907d4c21889",
+    "canonical_world_regression_status": "pass",
+    "canonical_stage_results": {"g1_stage_01": {"evidence_id": "312c36fec5d4d11c85b155a72624ca4f660a712de750719fb65d3ce2427cd81a", "outcome": "goal", "score": 100, "minimum": 90}, "g1_stage_02": {"evidence_id": "4a3a684cd10bc8f0f6f3ebc99299c01f3f4f01ebae8cdab885e13b2dbc42f9c0", "outcome": "goal", "score": 100, "minimum": 80}}
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": "chax.pl.module.v0.1.draft1",
+  "status": "draft_not_deployed",
+  "magic": "CXM1",
+  "version": 1,
+  "purpose": "versioned deterministic container for multiple CXB1 functions",
+  "header": [
+    "magic:4bytes",
+    "version:u8",
+    "entry_function_id:uleb128",
+    "function_count:uleb128"
+  ],
+  "function_entry": [
+    "function_id:uleb128",
+    "arg_count:u8",
+    "code_length:uleb128",
+    "code:CXB1_bytes"
+  ],
+  "ordering": "function_id_ascending",
+  "function_id_range": [
+    0,
+    65535
+  ],
+  "call_semantics": {
+    "instruction": "CALL(dst_reg,function_id,arg_base_reg,argc)",
+    "args": "caller registers [arg_base,arg_base+argc) copied to callee registers starting at r0",
+    "return": "callee RET value copied to caller dst_reg",
+    "validation": [
+      "function_id exists",
+      "argc equals declared arg_count",
+      "callee register_count >= arg_count",
+      "caller argument window is in range",
+      "call stack depth is runtime-bounded"
+    ]
+  },
+  "external_effects": "CAP_CALL_only_through_existing_chax_registry",
+  "promotion_rule": "conformance_and_benchmark_before_runtime_deployment"
+}

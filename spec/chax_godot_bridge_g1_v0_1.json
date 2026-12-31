@@ -1,0 +1,75 @@
+{
+  "schema_version": "chax.godot_bridge.g1.v0.1",
+  "status": "native_engine_accepted_not_deployed",
+  "purpose": "deterministic trusted Godot-compatible source bridge for validated G1 ScrollingStageDefinition",
+  "input": {
+    "kind": "validated_ScrollingStageDefinition",
+    "canonical_stage_id_required": true,
+    "canonical_base_game_id_required": true,
+    "raw_script_input": false,
+    "arbitrary_path_input": false
+  },
+  "output_files": [
+    "project.godot",
+    "scenes/main.tscn",
+    "scripts/chax_game_g1_bridge.gd",
+    "game/game_manifest.json",
+    "game/stage_manifest.json",
+    "game/bridge_manifest.json"
+  ],
+  "fixed_paths": {
+    "entry_scene": "res://scenes/main.tscn",
+    "game_manifest": "res://game/game_manifest.json",
+    "stage_manifest": "res://game/stage_manifest.json",
+    "trusted_bridge_script": "res://scripts/chax_game_g1_bridge.gd"
+  },
+  "determinism": [
+    "same canonical StageID produces the same ProjectID",
+    "same canonical StageID produces byte-identical project files",
+    "trusted project.godot, scene and GDScript templates are stage-independent",
+    "base-game and stage-specific data are carried only by canonical typed manifests",
+    "StageID is reverified before generation"
+  ],
+  "typed_runtime_features": [
+    "camera follow/look-ahead and clamp from stage manifest",
+    "moving platform motion from typed stage features",
+    "checkpoint activation and typed respawn coordinates",
+    "bounded hazard areas",
+    "bounded collectible areas and integer values"
+  ],
+  "authority": {
+    "adds_external_authority": false,
+    "forbidden": [
+      "AI_authored_raw_GDScript",
+      "dynamic_eval_or_exec",
+      "process_spawn",
+      "network",
+      "arbitrary_file_path",
+      "ResourceLoader_dynamic_path",
+      "user_storage",
+      "native_code",
+      "shell",
+      "subprocess"
+    ]
+  },
+  "engine_boundary": {
+    "source_generation_static_conformance_only": true,
+    "real_engine_execution_gate": "accepted"
+  },
+  "acceptance": {
+    "bridge_revision": "godot-g1-source-v2",
+    "focused_tests": "13/13 PASS",
+    "full_chax_pl_discovery": "537/537 PASS",
+    "canonical_stage_id": "4b343785ad8525d41ed6b1ec6b66954b0e668652c621d6a1fa2351cf98e6d27e",
+    "canonical_base_game_id": "21bbe1dbd9be2be2f50a93714e31b86167fd4157f78429464a5c5f60fd6b6959",
+    "canonical_project_id": "b449eade280b8614c1ee3f5f58946f26a337ec1900cc5246b28272af68324d96",
+    "canonical_file_sha256": {
+      "game/bridge_manifest.json": "c526c83e4c96ceb6bd9da2b4591391627d1296d3d22eb135029189b65f72d84a",
+      "game/game_manifest.json": "07f13ab726eff94f6dfce911345ce1a91c3143bbdd3a6cbeaaa0ae240f298cd8",
+      "game/stage_manifest.json": "1fd2ec8d47541b12d567f70010c1846a3c7b16f1992a37a1e9c85f2a3f28133f",
+      "project.godot": "edd4cd038c8962602ccc7a49f27ae13d0ac499d9cb7365bbf63dbddc932e80c3",
+      "scenes/main.tscn": "d63361383833854ea84f760172c10eec1fac6c4745d7917cc4dce32321bfad35",
+      "scripts/chax_game_g1_bridge.gd": "6c22dcb51b82e986f5a71aea968330d7ec919209ab5efae1ceb0c300db603b9f"
+    }
+  }
+}

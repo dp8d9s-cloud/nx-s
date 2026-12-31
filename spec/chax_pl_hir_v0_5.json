@@ -1,0 +1,80 @@
+{
+  "schema_version": "chax.pl.hir.v0.5.draft1",
+  "status": "bootstrap_accepted_not_deployed",
+  "extends": "chax.pl.hir.v0.4.draft1",
+  "purpose": "pure typed named literals and U64 arithmetic over values acquired once",
+  "numeric_semantics": {
+    "u64_range": "0..18446744073709551615",
+    "add": "result outside U64 traps",
+    "sub": "negative result traps",
+    "mul": "result outside U64 traps",
+    "div": "integer division; divisor zero traps",
+    "known_zero_right_literal": "compile-time rejection"
+  },
+  "nodes": {
+    "NAMED_LITERAL": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "kind:u64|token",
+        "value"
+      ],
+      "semantics": [
+        "u64 is range checked",
+        "token must be SAFE_TOKEN",
+        "adds zero authority"
+      ]
+    },
+    "ARITH": {
+      "fields": [
+        "name:SAFE_TOKEN",
+        "op:add|sub|mul|div",
+        "left_name",
+        "right_name XOR right_literal"
+      ],
+      "semantics": [
+        "operands and result are u64",
+        "named operands must already exist",
+        "range/divide guards fail closed"
+      ]
+    },
+    "NAMED_ARITH_PROGRAM": {
+      "fields": [
+        "reads",
+        "literals",
+        "expressions:ARITH|COMPARE|BOOL_EXPR",
+        "condition_name",
+        "then_name",
+        "else_name"
+      ],
+      "semantics": [
+        "read bindings are scalar predicate=none reads and execute exactly once",
+        "literals and expressions execute in source order",
+        "expressions may reference only earlier names",
+        "condition is bool; branch result kinds match",
+        "pure computation never widens capability authority",
+        "compiler enforces VM register budget"
+      ]
+    }
+  },
+  "lowering_target": "CXP1/CXM1/CXB1 v0.1",
+  "authority": "does_not_widen_capabilities",
+  "promotion_rule": "preserve prior gates + deterministic bytes + arithmetic trap conformance + single-read arithmetic reuse proof in Reference VM and isolated Android acceptance",
+  "acceptance": {
+    "reference_conformance": "163/163 full CHA-X/PL discovery PASS",
+    "android_fixture": {
+      "package": "com.kenta.chax.hirarith",
+      "battery_ground_truth_before": 65,
+      "battery_runtime_source": 65,
+      "battery_result": 66,
+      "action16_calls": 1,
+      "literal_math": 42,
+      "overflow_trap": 42241,
+      "divzero_trap": 42242,
+      "summary": "4/4 PASS",
+      "battery_ground_truth_after": 65,
+      "cold_launch_ms": 351,
+      "fatal": false,
+      "production": "v0.9.3/code46 unchanged"
+    }
+  }
+}
