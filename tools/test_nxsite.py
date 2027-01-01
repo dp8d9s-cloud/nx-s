@@ -38,6 +38,33 @@ class TestSite(unittest.TestCase):
     def test_bench_about(self):
         self.assertIn("1,152", get("/bench")[1])
         self.assertIn("CHA-X/PL", get("/about")[1])
+    def test_sort(self):
+        status, body, _ = get("/sort", {"q": "5 2 9 1 7"})
+        self.assertEqual(status, 200)
+        self.assertIn("1 2 5 7 9", body)
+        self.assertIn("入力： 5 2 9 1 7", body)
+    def test_sort_default_and_numeric_order(self):
+        # default q is "5 2 9 1 7"; sort is numeric, not lexical
+        self.assertIn("1 2 5 7 9", get("/sort")[1])
+        self.assertIn("9 10 100", get("/sort", {"q": "100 9 10"})[1])
+    def test_sort_invalid_token_fails_closed(self):
+        # A non-numeric token traps in `num`; the host answers a
+        # generic 500 (same behaviour as /fact?n=abc). The raw
+        # input is never echoed unescaped into a page.
+        status, body, _ = get("/sort", {"q": "3 abc 1"})
+        self.assertEqual(status, 500)
+        self.assertNotIn("abc", body)
+    def test_scoreboard_copy_r11(self):
+        # Round 11 text absolutes (11.2 vs 12.0) were retracted in
+        # Rounds 17/18; the site must cite the preserved-harness
+        # numbers (bench_all: text 3.17 vs 3.47 us/rep) instead.
+        home = get("/")[1]
+        bench = get("/bench")[1]
+        self.assertNotIn("11.2", home)
+        self.assertNotIn("11.2", bench)
+        self.assertIn("3.17 vs 3.47", home)
+        self.assertIn("3.17", bench)
+        self.assertIn("3.47", bench)
     def test_404(self):
         status, body, _ = get("/nope")
         self.assertEqual(status, 404)

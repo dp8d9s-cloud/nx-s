@@ -3,7 +3,9 @@
 AI authors should not re-derive min/max/clamp/PRNG by hand every time
 (each re-derivation is a fresh chance to err). Include these sections
 in a module and call them: cl10.2 (min), cl11.2 (max), cl12.3 (clamp),
-cl13.1 (Park-Miller next — seed must be in 1..2147483646).
+cl13.1 (Park-Miller next — seed must be in 1..2147483646), cl14.1
+(abs), cl15.2 (gcd), cl16.2 (pow), cl17.2 (add), cl18.2 (mul),
+cl19.2 (repeat), cl20.2 (index_of).
 """
 from nxasm import assemble_items
 
@@ -60,6 +62,31 @@ STDLIB = [
     ("fn18", ["fn18.2"] + assemble_items([  # mul(a, b)
         "*", "ret",
     ])),
+    # Round 20 (R9, carried from the original R5 sketch): text/list
+    # staples expressed in plain NX-S — no new opcodes. repeat is a
+    # cat loop, so the TEXT cap (32,768 chars) bounds the result and
+    # oversize repeats trap fail-closed inside TEXT_CONCAT.
+    # index_of is int-element only: on the normative VM, `eq`
+    # traps on TEXT elements (fail-closed); nxs.mjs cannot trap
+    # there and simply never matches (returns -1). Use `find`
+    # for TEXT substring search.
+    ("fn19", ["fn19.2"] + assemble_items([  # repeat(text, n), n <= 0 -> ""
+        ">9", ">8",
+        '""', ">10",
+        "@loop", "<9", "0", "le", "?@done",
+        "<10", "<8", "cat", ">10",
+        "<9", "1", "-", ">9", "j@loop",
+        "@done", "<10", "ret",
+    ])),
+    ("fn20", ["fn20.2"] + assemble_items([  # index_of(list, v) -> index or -1
+        ">9", ">8",
+        "0", ">10",
+        "@loop", "<10", "<8", "len", "lt", "?@body",
+        "-1", "ret",
+        "@body", "<8", "<10", "get", "<9", "eq", "?@found",
+        "<10", "1", "+", ">10", "j@loop",
+        "@found", "<10", "ret",
+    ])),
 ]
 
 STDLIB_SECTIONS = [items for _name, items in STDLIB]
@@ -76,6 +103,8 @@ STDLIB_NAMES = {
     "pow": (16, 2),
     "add": (17, 2),
     "mul": (18, 2),
+    "repeat": (19, 2),
+    "index_of": (20, 2),
 }
 STDLIB_BY_ID = {fid: items for (_name, items), fid in
-                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16, 17, 18])}
+                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])}

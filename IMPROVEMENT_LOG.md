@@ -616,3 +616,57 @@ Adversarial probing found and fixed:
   solver-venv. JS: test_nxs_js 6/6, nxfast text PASS,
   SNS 44/44, nxbot 34/34. Fuzzer 300 (seed 19) + 150
   (seed 1919) programs, 0 mismatches.
+
+## Round 20 — 2027-01-01 (manual) roadmap leftovers: R11 copy fix, R6 /sort page, R9 stdlib repeat/index_of
+- R11 (site scoreboard copy — the retracted Round 11 text
+  absolutes are gone): the home card cited "11.2 vs 12.0 us"
+  and the /bench card repeated it; both now cite the
+  preserved-harness numbers from bench_all/BENCH_HISTORY.csv
+  (2027-01-01 row): text 3.17 vs 3.47 us/rep, labelled
+  "保全ハーネス実測" (home) / "保全ハーネス（bench_text）で
+  再測定" (bench). Same pass on the bench page: float line
+  0.86/0.87 -> "NX-S 0.85〜0.90 / Blood 0.83 — 互角（保全
+  ハーネス実測・誤差帯域で入れ替わる）" (the latest preserved
+  row has Blood marginally ahead in both configs; verdict
+  unchanged: tie), int line 5.42 -> 5.4 ns (bench_all basis).
+  The 9勝0敗/互角2 score claims were checked against the
+  confirmed scoreboard (9 wins, 2 ties, 0 losses) and already
+  agreed. test_nxsite pins the new copy (no "11.2" anywhere).
+- R6 (/sort page): new route /sort?q= on nxs-demo. The page
+  runs split -> num -> sort -> join entirely in NX-S: the
+  space-separated query text is split, each token strictly
+  parsed with `num`, sorted as an int list (LIST_SORT), then
+  converted back and joined. Default q = "5 2 9 1 7".
+  Numeric order is real (100 9 10 -> "9 10 100"). A
+  non-numeric token traps in `num` and the host answers a
+  generic 500, same fail-closed behaviour as /fact?n=abc;
+  the input is escaped (esc) before it is echoed. NAV gained
+  a ソート link. test_nxsite 9 -> 13 tests.
+- R9 (stdlib fn19 repeat / fn20 index_of): carried from the
+  original R5 sketch, implemented as plain NX-S stdlib
+  sections in nxstdlib.py — no new opcodes. fn19
+  repeat(text, n): a `cat` loop; n <= 0 -> "", and the TEXT
+  cap (32,768) bounds the result, so oversize repeats trap
+  inside TEXT_CONCAT. fn20 index_of(list, v): linear scan
+  with `get`/`eq`, first index or -1; int elements only.
+  One honest asymmetry found: on the reference VM, TEXT
+  elements trap at `eq` (fail-closed), but nxs.mjs `eq` is
+  JS === over TextVal instances, so JS never matches and
+  returns -1 instead of trapping — the documented VM/JS
+  type-discipline asymmetry family; int results agree on
+  every runtime, and there is no false match. Registered as
+  cl@repeat.2 / cl@index_of.2. NX_S_GRAMMAR.md stdlib
+  notes updated. New test_nxr20.py: 15 tests, VM + JS.
+- Deploy: nxs-demo redeployed once for R11+R6, payload
+  112,094 bytes (limit 130,000; headroom 17,906 — was
+  107,895 before the round). All 15 production routes and
+  assets 200, /sort verified live with q=100 9 10.
+- Roadmap: R6/R9/R11 marked done. Only R10 remains open —
+  float vs Blood, deliberately not claimed: closing it
+  would take emitter-level loop unrolling in nxc or a
+  build-convention change (goalpost move), per Round 19.
+- Suite: Python discover Ran 560 (= Round 19's 541 + 15
+  nxr20 + 4 nxsite), all OK; skipped=26 under system
+  python, skipped=0 under solver-venv. JS: test_nxs_js
+  6/6, nxfast text PASS, SNS 44/44, nxbot 34/34. Fuzzer
+  300 (seed 20) + 150 (seed 2020) programs, 0 mismatches.

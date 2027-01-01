@@ -213,3 +213,13 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   possible but the sum still needed a hand-written loop (64 tokens
   vs Python's 31 for sum(d.values())); see
   spec/chax_pl_isa_v2_21_extension.json.
+- Stdlib round 3 (Round 20, no new opcodes): fn19 `repeat`
+  (TEXT, n) -> TEXT — n copies concatenated (`cl@repeat.2`);
+  n <= 0 yields the empty text, and the result is bounded by the
+  TEXT cap, so oversize repeats trap inside `cat`. fn20
+  `index_of` (list, v) -> first index of v, or -1
+  (`cl@index_of.2`); int elements only — on the reference VM,
+  TEXT elements trap at `eq` (fail-closed), while nxs.mjs cannot
+  reproduce that type trap and simply never matches (the usual
+  VM/JS type-discipline asymmetry; int results agree). For TEXT
+  substring search use `find` (v2.8) instead.

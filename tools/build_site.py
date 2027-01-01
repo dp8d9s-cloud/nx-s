@@ -1,6 +1,6 @@
 """Build the NX-S showcase site (single NX-S program, in-language routing).
 
-Routes: / (landing), /fact?n=, /fib?n=, /prime?n=, /bench, /about.
+Routes: / (landing), /fact?n=, /fib?n=, /prime?n=, /sort?q=, /bench, /about.
 All HTML is assembled inside the NX-S program (list + join); user input
 is escaped (esc) and numbers go through the strict `num` parse.
 Segments use symbolic labels (j@name / ?@name) resolved by this script.
@@ -133,7 +133,7 @@ HEAD = (
 )
 NAV = (
     "<nav><b>NX-S</b><a href='/'>Home</a><a href='/harrier'>ハリアー</a><a href='/game'>三目並べ</a><a href='/guess'>数当て</a><a href='/omikuji'>おみくじ</a><a href='/fact'>階乗</a>"
-    "<a href='/fib'>フィボナッチ</a><a href='/prime'>素数判定</a>"
+    "<a href='/fib'>フィボナッチ</a><a href='/prime'>素数判定</a><a href='/sort'>ソート</a>"
     "<a href='/bench'>ベンチ</a><a href='/about'>About</a></nav>"
 )
 FOOT = (
@@ -172,6 +172,7 @@ SEGMENTS = [
         "<1", '"/fact"', "xeq", "?@fact",
         "<1", '"/fib"', "xeq", "?@fib",
         "<1", '"/prime"', "xeq", "?@prime",
+        "<1", '"/sort"', "xeq", "?@sort",
         "<1", '"/bench"', "xeq", "?@bench",
         "<1", '"/about"', "xeq", "?@about",
         "404", ">4",
@@ -210,7 +211,7 @@ SEGMENTS = [
         '"<div class=\'card\'><div class=\'num\'>16 KB</div><p>配布バイナリ</p>'
         '<p class=\'sub\'>Bloodは127 KB — 約7.8倍軽い</p></div>"',
         '"<div class=\'card\'><div class=\'num\'>9勝0敗</div><p>対Blood全面対決（互角2）</p>'
-        '<p class=\'sub\'>テキスト生成でも 11.2 vs 12.0 µs で逆転 — 全軸で負けなし</p></div>"',
+        '<p class=\'sub\'>テキスト生成でも 3.17 vs 3.47 µs/rep で逆転（保全ハーネス実測） — 全軸で負けなし</p></div>"',
         '"</div>"',
         '"<h2>遊んでみる</h2><div class=\'grid\'>"',
         '"<div class=\'card\'><p><b>階乗</b></p><form action=\'/fact\' method=\'get\'>'
@@ -434,6 +435,63 @@ SEGMENTS = [
     ]) + [
         "j@end",
     ]),
+    # ---- sort (split -> num -> sort -> join, R6) ----
+    ("sort", [
+        "200", ">4",
+        "<0", '"query"', "mget", ">1",
+        "<1", '"q"', "has", "?@sort_q",
+        '"5 2 9 1 7"', ">5",
+        "j@sort_go",
+    ]),
+    ("sort_q", [
+        "<1", '"q"', "mget", ">5",
+    ]),
+    ("sort_go", [
+        "<5", "esc", ">2",
+        "<5", '" "', "split", ">6",
+        "lst", ">7",
+        "0", ">8",
+    ]),
+    ("sort_cv", [
+        "<8", "<6", "len", "lt", "?@sort_cv_body",
+        "j@sort_sorted",
+    ]),
+    ("sort_cv_body", [
+        "<7", "<6", "<8", "get", "num", "psh", ">7",
+        "<8", "1", "+", ">8",
+        "j@sort_cv",
+    ]),
+    ("sort_sorted", [
+        "<7", "sort", ">7",
+        "lst", ">9",
+        "0", ">8",
+    ]),
+    ("sort_tx", [
+        "<8", "<7", "len", "lt", "?@sort_tx_body",
+        "j@sort_show",
+    ]),
+    ("sort_tx_body", [
+        "<9", "<7", "<8", "get", "str", "txt", "psh", ">9",
+        "<8", "1", "+", ">8",
+        "j@sort_tx",
+    ]),
+    ("sort_show", [
+        "<9", '" "', "join", ">6",
+    ] + page([
+        f'"{HEAD}"', f'"{NAV}"',
+        '"<h2>ソート</h2><div class=\'card\'><p>入力： "',
+        "<2",
+        '"</p><p class=\'num\' style=\'font-size:19px\'>"',
+        "<6",
+        '"</p><p class=\'sub\'>スペース区切りの整数を split → num → sort → join で並べ替えました。</p></div>"',
+        '"<div class=\'card\'><form action=\'/sort\' method=\'get\'>'
+        '<input name=\'q\' value=\'5 2 9 1 7\' style=\'width:260px\'> '
+        '<button>並べ替える</button></form></div>"',
+        '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
+        f'"{FOOT}"',
+    ]) + [
+        "j@end",
+    ]),
     # ---- bench ----
     ("bench", [
         "200", ">4",
@@ -444,11 +502,11 @@ SEGMENTS = [
         '<p>成功率：全形式 16/16</p>'
         '<p>生成トークン：NX-S <span class=\'num\'>606</span> / Python 622 / Blood 1,152</p></div>"',
         '"<div class=\'card\'><p><b>実行速度（剰余ループ・ns/命令）</b></p>'
-        '<p>NX-S（C変換）<span class=\'num\'>5.42</span> / Blood（ネイティブ）6.03 / NX-S（JS）296 / NX-S（Python VM）10,731</p></div>"',
-        '"<div class=\'card\'><p><b>テキスト生成（30,000文字の構築・µs）</b></p>'
-        '<p>NX-S（C変換）<span class=\'num\'>11.2</span> / Blood 12.0 — エスケープ解析とロープ構造のビルダーで逆転</p></div>"',
+        '<p>NX-S（C変換）<span class=\'num\'>5.4</span> / Blood（ネイティブ）6.03 / NX-S（JS）296 / NX-S（Python VM）10,731</p></div>"',
+        '"<div class=\'card\'><p><b>テキスト生成（30,000文字の構築・µs/rep）</b></p>'
+        '<p>NX-S（C変換）<span class=\'num\'>3.17</span> / Blood 3.47 µs/rep — 保全ハーネス（bench_text）で再測定し、ビルダーのセグメントキャッシュで逆転</p></div>"',
         '"<div class=\'card\'><p><b>float（sqrt 20万回の合計・ms）</b></p>'
-        '<p>NX-S 0.86 / Blood 0.87 — 互角</p></div>"',
+        '<p>NX-S 0.85〜0.90 / Blood 0.83 — 互角（保全ハーネス実測・誤差帯域で入れ替わる）</p></div>"',
         '"<div class=\'card\'><p><b>全面対決スコア</b></p>'
         '<p>勝ち9（生成トークン／整数／テキスト／サイズ／ビルド／正規表現／例外／権限境界）・互角2（float／JSON）・負け0</p></div>"',
         '"<div class=\'card\'><p><b>配布とビルド</b></p>'
