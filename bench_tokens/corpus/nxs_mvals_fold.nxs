@@ -1,0 +1,1 @@
+s1 "{\"a\":10,\"b\":20,\"c\":30}" jparse mvals 0 f17 fold ret fn17.2 + ret#5q

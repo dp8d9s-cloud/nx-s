@@ -1,0 +1,22 @@
+namespace bloodfloat
+
+pub fn bench() -> f64 {
+    let acc: f64 = 0.0
+    let i: u64 = 1
+    while i <= 200000 {
+        acc = acc + std.f64.sqrt(std.u64.to_f64(i))
+        i = i + 1
+    }
+    acc
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let total: f64 = 0.0
+    let r: u64 = 0
+    while r < 400 {
+        total = total + bench()
+        r = r + 1
+    }
+    std.sys.Stdio.write_out(std.text.show(total))?
+    std.sys.Stdio.write_out("\n")?
+}

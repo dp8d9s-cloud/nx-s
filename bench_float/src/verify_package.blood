@@ -1,0 +1,5 @@
+Package {
+    name: "bloodfloatverify"
+    version: "0.1.0"
+    entry: "bloodfloatverify.main"
+}

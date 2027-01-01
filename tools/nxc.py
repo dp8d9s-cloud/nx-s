@@ -555,6 +555,86 @@ def _sign_analysis(ir, argc):
     return states
 
 
+def _fsign_analysis(ir, argc, signs):
+    """Per-instruction float sign states (True = the register's
+    float value is provably NOT < 0, i.e. >= 0 or NaN).
+
+    Sound basis for eliding the F64_SQRT domain check: the check
+    traps exactly when the operand is < 0, so where the operand is
+    provably not < 0 the check can never fire, and sqrt() receives
+    the identical value either way (NaN propagates identically,
+    -0.0 is not < 0 and sqrt(-0.0) is -0.0). Monotone AND-merge
+    dataflow mirroring _sign_analysis. A register is "not < 0"
+    after a write only when the write proves it:
+      - F64_CONST whose value is not < 0 (NaN and -0.0 included)
+      - I64_TO_F64 of a provably non-negative int (int signs)
+      - F64_SQRT (a trapping input produces no output at all;
+        every value that flows out is >= 0 or NaN)
+      - F64_ADD / F64_MUL / F64_DIV of two not-<0 operands
+        (results are >= 0, +-0, +inf or NaN — never < 0; the
+        F64_DIV zero-divisor trap fires before any output)
+      - MOV (copies the state)
+    Everything else — F64_SUB, CALL, loads, arguments, unwritten
+    registers — is unknown (False).
+    """
+    n = len(ir.instructions)
+    nregs = ir.register_count
+    succ = [[] for _ in range(n)]
+    for pc, ins in enumerate(ir.instructions):
+        if ins.name == "JMP":
+            succ[pc] = [ins.operands[0]]
+        elif ins.name == "JMP_IF":
+            succ[pc] = [ins.operands[1], pc + 1]
+        elif ins.name in ("RET", "TRAP"):
+            succ[pc] = []
+        else:
+            succ[pc] = [pc + 1] if pc + 1 < n else []
+    entry = [False] * nregs
+
+    def transfer(pc, state, ins):
+        out = list(state)
+        name, op = ins.name, ins.operands
+        if name in ("JMP", "JMP_IF", "RET", "TRAP", "NOP", "CHECKPOINT"):
+            return out
+        d = op[0]
+        if name == "MOV":
+            out[d] = state[op[1]]
+        elif name == "F64_CONST":
+            value = struct.unpack("<d", struct.pack("<Q", op[1]))[0]
+            out[d] = not (value < 0)
+        elif name == "I64_TO_F64":
+            out[d] = bool(signs[pc] and signs[pc][op[1]])
+        elif name == "F64_SQRT":
+            out[d] = True
+        elif name in ("F64_ADD", "F64_MUL", "F64_DIV"):
+            out[d] = state[op[1]] and state[op[2]]
+        else:
+            out[d] = False
+        return out
+
+    states = [None] * n
+    if n:
+        states[0] = entry
+    work = [0] if n else []
+    while work:
+        pc = work.pop()
+        if states[pc] is None:
+            continue
+        out = transfer(pc, states[pc], ir.instructions[pc])
+        for s in succ[pc]:
+            if s >= n:
+                continue
+            if states[s] is None:
+                states[s] = out
+                work.append(s)
+            else:
+                merged = [a and b for a, b in zip(states[s], out)]
+                if merged != states[s]:
+                    states[s] = merged
+                    work.append(s)
+    return states
+
+
 def _emit_function_int(fid, argc, ir) -> list:
     """Unboxed int64_t emission for a proven all-int function, plus
     its boxed NxVal wrapper for mixed callers."""
@@ -769,6 +849,8 @@ def _pure_numeric(sections, raw_types, raw_rets):
 
 
 def _emit_function(fid, argc, ir, types, rets, pure=False, raw_types=None) -> list:
+    signs = _sign_analysis(ir, argc)
+    fsigns = _fsign_analysis(ir, argc, signs)
     params = ", ".join(f"NxVal a{i}" for i in range(argc)) or "void"
     lines = [f"static NxVal fn{fid}({params}) {{"]
     decls = []
@@ -898,9 +980,12 @@ def _emit_function(fid, argc, ir, types, rets, pure=False, raw_types=None) -> li
                 f" r{op[1]}.f <= -9223372036854775809.0) nx_trap(0x64);"
                 f" r{op[0]}.i = (int64_t)r{op[1]}.f;")
         elif name == "F64_SQRT":
-            lines.append(
-                f"    if (r{op[1]}.f < 0) nx_trap(0x65);"
-                f" r{op[0]}.f = sqrt(r{op[1]}.f);")
+            if fsigns[pc] and fsigns[pc][op[1]]:
+                lines.append(f"    r{op[0]}.f = sqrt(r{op[1]}.f);")
+            else:
+                lines.append(
+                    f"    if (r{op[1]}.f < 0) nx_trap(0x65);"
+                    f" r{op[0]}.f = sqrt(r{op[1]}.f);")
         elif name == "F64_TO_TEXT":
             lines.append(f"    r{op[0]}.s = nx_ftoa(r{op[1]}.f);")
         elif name == "TEXT_FIND":
@@ -1417,6 +1502,7 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
                          cand, raw_types):
     tt = named
     signs = _sign_analysis(ir, argc)
+    fsigns = _fsign_analysis(ir, argc, signs)
     lines = []
     params = ", ".join(f"{_CTYPE[tt[i]]} a{i}" for i in range(argc)) or "void"
     lines.append(f"static {_CTYPE[ret_t]} fn{fid}_t({params}) {{")
@@ -1617,9 +1703,12 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
                 f" {R(op[1])} <= -9223372036854775809.0) nx_trap(0x64);"
                 f" {W(op[0])} = (int64_t){R(op[1])};")
         elif name == "F64_SQRT":
-            lines.append(
-                f"    if ({R(op[1])} < 0) nx_trap(0x65);"
-                f" {W(op[0])} = sqrt({R(op[1])});")
+            if fsigns[pc] and fsigns[pc][op[1]]:
+                lines.append(f"    {W(op[0])} = sqrt({R(op[1])});")
+            else:
+                lines.append(
+                    f"    if ({R(op[1])} < 0) nx_trap(0x65);"
+                    f" {W(op[0])} = sqrt({R(op[1])});")
         elif name == "F64_TO_TEXT":
             lines.append(f"    {W(op[0])} = nx_ftoa({R(op[1])});")
         elif name == "TEXT_CONCAT":

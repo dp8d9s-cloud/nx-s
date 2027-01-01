@@ -191,3 +191,48 @@ regex, exception model, capability sandbox), even 2 (float,
 JSON), loss 0. The Round 11 absolute values (11.2 / 12.0) remain
 non-reproduced and are not re-claimed; what is claimed is the
 preserved-harness result above, reproducible from bench_text/.
+
+## Addendum (Round 19, 2027-01-01) — float: narrowed, not flipped
+
+The float harness is now preserved too (`bench_float/`: task
+sum_{i=1}^{200000} sqrt(double(i)) = 59628702.799 per rep,
+verified bit-identical on both sides; external wall clock for
+BOTH sides — Round 17 paired NX-S in-process against Blood
+external, so absolute values differ slightly from Round 17).
+
+Change: a float sign analysis in nxc (`_fsign_analysis`,
+mirroring the int sign analysis) proves an F64_SQRT operand
+"not < 0" (>= 0 or NaN) — F64_CONST, I64_TO_F64 of a provably
+non-negative int, F64_SQRT output, F64_ADD/MUL/DIV of two such
+— and elides the runtime domain check in those cases, in both
+the boxed and typed emitters. Semantics are exact: the check
+traps precisely when the operand is < 0, NaN propagates
+identically, sqrt(-0.0) is -0.0 either way. Five new tests in
+test_nxc.py pin elision/retention and the runtime traps.
+
+Measured effect (controlled same-moment variant experiment,
+in-process, 7-run medians): under -march=native the elision is
+worth ~2% (822.9 vs 840.2 us/rep); under the standard
+gcc -O3 -fwrapv it is within noise (845.0 vs 847.5). Preserved-
+harness external medians across the round (VM load drifted;
+Blood flat): NX-S 0.858 baseline -> 0.872-0.896 after, native
+0.838 -> 0.854-0.858, Blood 0.820-0.833 ms/rep. On the least
+load-sensitive basis (in-process), NX-S improved from 848 to
+829 us/rep. That narrows the historical +4% but does not flip
+it under the standard configuration.
+
+Diagnosis of what remains: Blood's compiler unrolls its loop
+8x; GCC does not unroll the goto-shaped NX-S loop at -O3.
+Diagnostically, -funroll-loops brings NX-S to ~821 us/rep
+in-process (parity) — not adopted: changing the documented
+build convention to win one axis would be moving the
+goalposts. nx_trap noreturn was also measured and not adopted
+(no effect).
+
+Scoreboard unchanged: float stays even. bench_all (Round 19)
+reproduced the other axes on preserved harnesses in the same
+session: int NX-S 5.40 vs Blood 6.03 ns/iter (win), text
+NX-S 3.17 vs Blood 3.47 us/rep (win), fixed-corpus tokens:
+sum shape NX-S 24 vs Python 26 (win), extract shape NX-S
+shorthand 41 vs Python 36 (small Python edge on the
+file-bytes basis; see bench_tokens/README.md).

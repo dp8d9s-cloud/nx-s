@@ -126,5 +126,45 @@ class TestNxC(unittest.TestCase):
         r = run_c('s1 "ab" 0 5 tslice ret')
         self.assertEqual(r.returncode, 3)
 
+    def test_sqrt_check_elided_for_nonneg_const(self):
+        # F64_CONST >= 0: the domain check can never fire, so the
+        # float sign analysis elides it; the result is unchanged.
+        c = transpile(with_checksum("s1 2.25 fsqrt fstr ret"))
+        self.assertNotIn("0x65", c)
+        self.assertEqual(run_c("s1 2.25 fsqrt fstr ret").stdout.strip(),
+                         "1.5")
+
+    def test_sqrt_check_elided_for_i2f_of_nonneg(self):
+        # i2f of a provably non-negative int (the float bench
+        # kernel's shape): check elided, result unchanged.
+        c = transpile(with_checksum("s1 9 i2f fsqrt fstr ret"))
+        self.assertNotIn("0x65", c)
+        self.assertEqual(run_c("s1 9 i2f fsqrt fstr ret").stdout.strip(),
+                         "3")
+
+    def test_sqrt_check_kept_for_negative_const(self):
+        # F64_CONST < 0: check must stay and must trap at runtime.
+        c = transpile(with_checksum("s1 -1.0 fsqrt ret"))
+        self.assertIn("0x65", c)
+        r = run_c("s1 -1.0 fsqrt ret")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("trap", r.stderr)
+
+    def test_sqrt_check_kept_for_sub_result(self):
+        # F64_SUB can produce a negative value: check stays, and
+        # the runtime trap fires exactly as the VM's does.
+        c = transpile(with_checksum("s1 1.0 2.0 f- fsqrt ret"))
+        self.assertIn("0x65", c)
+        r = run_c("s1 1.0 2.0 f- fsqrt ret")
+        self.assertEqual(r.returncode, 3)
+
+    def test_sqrt_of_sqrt_elided(self):
+        # An F64_SQRT output is >= 0 or NaN, so a second sqrt needs
+        # no check either; NaN still propagates (no trap).
+        c = transpile(with_checksum("s1 16.0 fsqrt fsqrt fstr ret"))
+        self.assertNotIn("0x65", c)
+        self.assertEqual(
+            run_c("s1 16.0 fsqrt fsqrt fstr ret").stdout.strip(), "2")
+
 if __name__ == "__main__":
     unittest.main()

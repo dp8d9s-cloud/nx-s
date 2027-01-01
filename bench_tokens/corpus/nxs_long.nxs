@@ -1,0 +1,1 @@
+s1 "{\"a\":10,\"b\":20,\"c\":30}" jparse >0 <0 "a" mget <0 "b" mget + <0 "c" mget + ret#if

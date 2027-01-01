@@ -1,0 +1,2 @@
+date,int_nxs_ns,int_blood_ns,float_nxs_ms,float_nxs_native_ms,float_blood_ms,text_nxs_us,text_blood_us,tok_py_extract,tok_nxs_shorthand,tok_py_sum,tok_nxs_sum
+2027-01-01,5.4,6.03,0.896,0.854,0.833,3.17,3.47,36,41,26,24

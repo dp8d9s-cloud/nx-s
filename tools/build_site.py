@@ -11,47 +11,70 @@ from pathlib import Path
 from nx import with_checksum
 from nxstack import compile_nxs_package
 from build_game import GAME_FUNCTIONS, game_segments, guess_segments
-from build_harrier import build as _build_harrier
 
-GAME_SRC = _build_harrier()
-assert '"' not in GAME_SRC and "\\" not in GAME_SRC
-
+# The Harrier game source itself is NOT embedded in the page any
+# more: the shim fetches it from the runtime worker (/harrier.nxs),
+# which keeps this site's bundle small as the game grows.
 HARRIER_HTML_1 = (
     "<div class='hero'><div class='logo' style='font-size:44px'>NX HARRIER</div>"
-    "<p class='tag'>疑似3Dシューティング。ゲームロジックの全て（敵・弾・当たり判定・スコア・出現管理）を "
-    "NX-S プログラムが毎フレーム計算し、JSは描画と入力だけを担います。</p></div>"
-    "<canvas id='cv' width='960' height='540' style='width:100%;background:rgb(11,6,32);"
-    "border:1px solid rgb(30,41,59);border-radius:12px;touch-action:none'></canvas>"
+    "<p class='tag'>疑似3Dシューティング。ゲームロジックの全て（敵・弾・ボス・アイテム・ステージ進行）を "
+    "NX-S プログラムが毎フレーム計算し、JSは描画と入力と音だけを担います。</p></div>"
+    "<style>#cvwrap:fullscreen{display:flex;align-items:center;justify-content:center}"
+    "#cvwrap:fullscreen canvas{width:100%;height:auto;max-height:100%}</style>"
+    "<div id='cvwrap' style='background:rgb(11,6,32);border:1px solid rgb(30,41,59);"
+    "border-radius:12px;overflow:hidden'>"
+    "<canvas id='cv' width='960' height='540' style='width:100%;display:block;touch-action:none'></canvas></div>"
+    "<div style='display:flex;gap:8px;margin:10px 0;flex-wrap:wrap'>"
+    "<button id='bgmb' type='button'>BGM ON</button>"
+    "<button id='fpsb' type='button'>60FPS</button>"
+    "<button id='fsb' type='button'>FULLSCREEN</button></div>"
     "<p class='sub'>操作： 矢印キーで移動 / Space か Z でショット / Enter でスタート。"
-    "スマホ・タブレットはドラッグで移動＋自動ショット、タップでスタート。</p>"
-    "<script type='text/plain' id='gsrc'>"
+    "スマホ・タブレットはドラッグで移動＋自動ショット、タップでスタート。"
+    "20キルごとにステージが進み、3ステージごとにボス戦。アイテムを取ると15秒ツインショット。</p>"
 )
 HARRIER_SHIM = (
-    "</script><script type='module'>"
+    "<script type='module'>"
     "import { runProgram } from 'https://nxs-runtime.dp8d9s.workers.dev/runtime.mjs';"
-    "const SRC = document.getElementById('gsrc').textContent.trim();"
+    "let SRC = '';"
+    "try { SRC = (await (await fetch('https://nxs-runtime.dp8d9s.workers.dev/harrier.nxs')).text()).trim(); } catch (e) { }"
     "const cv = document.getElementById('cv');"
     "const ctx = cv.getContext('2d');"
     "const PAL = ['#0b0620','#ffffff','#241243','#1a0533','#3d0a54','#12082e','#22d3ee','#ff2e88','#5b1049','#ff8c1a','#19f0ff','#7a4a21','#22c55e','#9ca3af','#facc15','#ef4444'];"
+    "const ASSETS = { 1: 'https://nxs-runtime.dp8d9s.workers.dev/assets/boss.svg' };"
+    "const IMGS = {};"
+    "for (const id in ASSETS) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { IMGS[id] = im; }; im.src = ASSETS[id]; }"
+    "function drawImg(id, x, y, w, h) { const im = IMGS[id]; if (im) { ctx.drawImage(im, x, y, w, h); return; } const cx = x + w / 2, cy = y + h / 2; ctx.fillStyle = PAL[15]; ctx.beginPath(); ctx.arc(cx, cy, w / 2, 0, 6.2832); ctx.fill(); ctx.fillStyle = PAL[7]; ctx.beginPath(); ctx.arc(cx, cy, w / 3, 0, 6.2832); ctx.fill(); ctx.fillStyle = PAL[9]; ctx.beginPath(); ctx.arc(cx, cy, w / 6, 0, 6.2832); ctx.fill(); }"
     "const state = new Array(320).fill(0);"
     "state[10] = (Date.now() % 2147483646) + 1;"
     "state[15] = parseInt(localStorage.getItem('nxharrier_best') || '0', 10) || 0;"
     "let keys = 0, touchBits = 0, frame = 0, best = state[15];"
     "const KEYMAP = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ArrowDown: 8, Space: 16, KeyZ: 16, Enter: 32 };"
-    "addEventListener('keydown', e => { const b = KEYMAP[e.code]; if (b) { keys |= b; e.preventDefault(); } });"
+    "addEventListener('keydown', e => { ensureAudio(); const b = KEYMAP[e.code]; if (b) { keys |= b; e.preventDefault(); } });"
     "addEventListener('keyup', e => { const b = KEYMAP[e.code]; if (b) keys &= ~b; });"
     "function playerScreen() { const p = 218; return [480 + state[0] * p / 10000, 205 + 330 * p / 300 - state[1] * p / 10000]; }"
     "function touchPos(t) { const r = cv.getBoundingClientRect(); return [(t.clientX - r.left) * 960 / r.width, (t.clientY - r.top) * 540 / r.height]; }"
-    "cv.addEventListener('touchstart', e => { e.preventDefault(); touchBits = 48; }, { passive: false });"
+    "cv.addEventListener('touchstart', e => { e.preventDefault(); ensureAudio(); touchBits = 48; }, { passive: false });"
     "cv.addEventListener('touchmove', e => { e.preventDefault(); const pos = touchPos(e.changedTouches[0]); const ps = playerScreen(); let b = 16; if (pos[0] < ps[0] - 24) b |= 1; if (pos[0] > ps[0] + 24) b |= 2; if (pos[1] < ps[1] - 24) b |= 4; if (pos[1] > ps[1] + 24) b |= 8; touchBits = b; }, { passive: false });"
     "cv.addEventListener('touchend', e => { e.preventDefault(); touchBits = 0; }, { passive: false });"
     "const cap = (ns, act) => { if (ns === 7 && act === 20) return { __result: true, value: [state, keys | touchBits, frame], code: 0, confidence: 255, delta: {} }; throw new Error('cap'); };"
-    "let AC = null;"
-    "function beep(f, t, type, g) { if (!AC) return; const o = AC.createOscillator(); const gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g, AC.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t); o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + t); }"
-    "function sfx(code) { if (!code) return; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { } } if (!AC) return; if (code === 1) beep(880, 0.08, 'square', 0.05); else if (code === 2) beep(160, 0.25, 'sawtooth', 0.12); else if (code === 3) beep(90, 0.4, 'sawtooth', 0.15); else if (code === 4) { beep(220, 0.7, 'triangle', 0.15); setTimeout(() => beep(110, 0.9, 'triangle', 0.15), 150); } }"
-    "function render(d) { ctx.save(); if (state[16] > 0) ctx.translate((Math.random() * 10 - 5) | 0, (Math.random() * 10 - 5) | 0); let i = 0; while (i < d.length) { const op = d[i++]; if (op === 1) { ctx.fillStyle = PAL[d[i + 4]]; ctx.fillRect(d[i], d[i + 1], d[i + 2], d[i + 3]); i += 5; } else if (op === 2) { ctx.fillStyle = PAL[d[i + 3]]; ctx.beginPath(); ctx.arc(d[i], d[i + 1], d[i + 2], 0, 6.2832); ctx.fill(); i += 4; } else if (op === 3) { ctx.strokeStyle = PAL[d[i + 4]]; ctx.lineWidth = d[i + 5]; ctx.beginPath(); ctx.moveTo(d[i], d[i + 1]); ctx.lineTo(d[i + 2], d[i + 3]); ctx.stroke(); i += 6; } else if (op === 4) { ctx.fillStyle = PAL[d[i + 4]]; ctx.font = 'bold ' + d[i + 3] + 'px monospace'; ctx.fillText(String.fromCharCode(d[i]), d[i + 1], d[i + 2] + d[i + 3]); i += 5; } else break; } ctx.restore(); }"
-    "let last = 0, acc = 0;"
-    "function loop(ts) { requestAnimationFrame(loop); if (!last) last = ts; acc += ts - last; last = ts; if (acc < 33) return; acc = 0; frame++; let draw = []; try { draw = runProgram(SRC, { cap, maxSteps: 200000 }); } catch (err) { draw = []; } render(draw); sfx(state[12]); if (state[15] !== best) { best = state[15]; try { localStorage.setItem('nxharrier_best', String(best)); } catch (err) { } } }"
+    "let AC = null, bgmOn = true, bgmTimer = null, bStep = 0;"
+    "const BASS = [55, 0, 55, 55, 82.4, 0, 55, 55, 65.4, 0, 65.4, 65.4, 98, 0, 73.4, 0];"
+    "const ARP = [220, 261.6, 329.6, 440, 523.3, 440, 329.6, 261.6];"
+    "function tone(f, t, type, g) { if (!AC || !f) return; const o = AC.createOscillator(); const gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g, AC.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t); o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + t); }"
+    "function ensureAudio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && !bgmTimer) bgmTimer = setInterval(bgmTick, 214); }"
+    "function bgmTick() { if (!bgmOn || !AC) return; const s = bStep++; tone(BASS[s % 16], 0.2, 'sawtooth', 0.045); tone(ARP[s % 8], 0.11, 'square', 0.018); if (s % 32 === 0) tone(110, 0.5, 'triangle', 0.05); }"
+    "function sfx(code) { if (!code) return; ensureAudio(); if (!AC) return; if (code === 1) tone(880, 0.08, 'square', 0.05); else if (code === 2) tone(160, 0.25, 'sawtooth', 0.12); else if (code === 3) tone(90, 0.4, 'sawtooth', 0.15); else if (code === 4) { tone(220, 0.7, 'triangle', 0.15); setTimeout(() => tone(110, 0.9, 'triangle', 0.15), 150); } else if (code === 5) { tone(660, 0.12, 'square', 0.08); setTimeout(() => tone(990, 0.18, 'square', 0.08), 90); } else if (code === 6) { tone(523.3, 0.14, 'square', 0.07); setTimeout(() => tone(659.3, 0.14, 'square', 0.07), 110); setTimeout(() => tone(784, 0.3, 'square', 0.07), 220); } }"
+    "function render(d) { ctx.save(); if (state[16] > 0) ctx.translate((Math.random() * 10 - 5) | 0, (Math.random() * 10 - 5) | 0); let i = 0; while (i < d.length) { const op = d[i++]; if (op === 1) { ctx.fillStyle = PAL[d[i + 4]]; ctx.fillRect(d[i], d[i + 1], d[i + 2], d[i + 3]); i += 5; } else if (op === 2) { ctx.fillStyle = PAL[d[i + 3]]; ctx.beginPath(); ctx.arc(d[i], d[i + 1], d[i + 2], 0, 6.2832); ctx.fill(); i += 4; } else if (op === 3) { ctx.strokeStyle = PAL[d[i + 4]]; ctx.lineWidth = d[i + 5]; ctx.beginPath(); ctx.moveTo(d[i], d[i + 1]); ctx.lineTo(d[i + 2], d[i + 3]); ctx.stroke(); i += 6; } else if (op === 4) { ctx.fillStyle = PAL[d[i + 4]]; ctx.font = 'bold ' + d[i + 3] + 'px monospace'; ctx.fillText(String.fromCharCode(d[i]), d[i + 1], d[i + 2] + d[i + 3]); i += 5; } else if (op === 5) { drawImg(d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4]); i += 5; } else break; } ctx.restore(); }"
+    "const bgmb = document.getElementById('bgmb');"
+    "bgmb.onclick = () => { bgmOn = !bgmOn; bgmb.textContent = bgmOn ? 'BGM ON' : 'BGM OFF'; ensureAudio(); };"
+    "let fps60 = true;"
+    "const fpsb = document.getElementById('fpsb');"
+    "fpsb.onclick = () => { fps60 = !fps60; fpsb.textContent = fps60 ? '60FPS' : '30FPS'; };"
+    "document.getElementById('fsb').onclick = () => { const el = document.getElementById('cvwrap'); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };"
+    "if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('/sw.js'); } catch (e) { } }"
+    "let lastDraw = [], last = 0, acc = 0, flip = false;"
+    "function logicStep() { frame++; if (!SRC) { lastDraw = []; return; } let draw = []; try { draw = runProgram(SRC, { cap, maxSteps: 200000 }); } catch (e) { draw = []; } lastDraw = draw; sfx(state[12]); if (state[15] > best) { best = state[15]; try { localStorage.setItem('nxharrier_best', String(best)); } catch (e) { } } }"
+    "function loop(ts) { requestAnimationFrame(loop); if (!last) last = ts; let dt = ts - last; last = ts; if (dt > 250) dt = 250; acc += dt; let stepped = false; while (acc >= 16.7) { acc -= 16.7; logicStep(); stepped = true; } if (stepped) { flip = !flip; if (fps60 || flip) render(lastDraw); } }"
     "requestAnimationFrame(loop);"
     "</script>"
 )
@@ -98,7 +121,15 @@ CSS = (
 HEAD = (
     "<!doctype html><html lang='ja'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<title>NX-S — AIが書くための言語</title>" + CSS + "</head><body><div class='wrap'>"
+    "<title>NX-S — AIが書くための言語</title>"
+    "<meta property='og:title' content='NX-S — AI専用言語'>"
+    "<meta property='og:description' content='AI専用言語NX-S。サイトもゲームも全部NX-S。'>"
+    "<meta property='og:type' content='website'>"
+    "<meta name='twitter:card' content='summary'>"
+    "<meta name='theme-color' content='#0b0620'>"
+    "<link rel='manifest' href='/manifest.webmanifest'>"
+    "<link rel='icon' href='/icon.svg'>"
+    + CSS + "</head><body><div class='wrap'>"
 )
 NAV = (
     "<nav><b>NX-S</b><a href='/'>Home</a><a href='/harrier'>ハリアー</a><a href='/game'>三目並べ</a><a href='/guess'>数当て</a><a href='/omikuji'>おみくじ</a><a href='/fact'>階乗</a>"
@@ -106,8 +137,8 @@ NAV = (
     "<a href='/bench'>ベンチ</a><a href='/about'>About</a></nav>"
 )
 FOOT = (
-    "<footer>このページのHTMLは、NX-Sプログラムがリクエストごとに生成しています。"
-    "Powered by NX-S / CHA-X — AIが書くための言語。</footer></div></body></html>"
+    "<footer>このページはNX-Sプログラムが生成しています。"
+    "Powered by NX-S / CHA-X。</footer></div></body></html>"
 )
 
 
@@ -169,6 +200,8 @@ SEGMENTS = [
         '"<div class=\'card\'><p>ようこそ、"',
         "<2", '" さん。</p><p class=\'sub\'>このサイトはNX-Sのプログラムが'
         'サーバー側で組み立てています。HTMLも、計算も、ルーティングも全部NX-Sです。</p></div>"',
+        '"<p><a href=\'https://github.com/dp8d9s-cloud/nx-s\'><b>GitHub リポジトリ</b></a>'
+        ' — ソースコード・仕様書・テストを公開しています。</p>"',
         '"<div class=\'grid\'>"',
         '"<div class=\'card\'><div class=\'num\'>606</div><p>生成トークン（16課題）</p>'
         '<p class=\'sub\'>Bloodは1,152 — 約半分で同じ課題を全正解</p></div>"',
@@ -192,6 +225,9 @@ SEGMENTS = [
         '"<div class=\'card\'><p><b>NX HARRIER</b></p><p>疑似3Dシューティング。ゲームロジック全部を NX-S で書き、'
         'ブラウザで毎フレーム実行しています。</p>'
         '<p><a href=\'/harrier\'>出撃する</a></p></div>"',
+        '"<div class=\'card\'><p><b>NX BUSTER</b></p><p>ロックマンX風2Dアクション。ダッシュ、壁キック、'
+        'チャージショットまで、ゲームロジック全部を NX-S で書いています。</p>'
+        '<p><a href=\'https://nxs-runtime.dp8d9s.workers.dev/buster\'>出撃する</a></p></div>"',
         '"<div class=\'card\'><p><b>三目並べ</b></p><p>CPU と対戦。盤面は3進数の数字ひとつで URL に載っています。</p>'
         '<p><a href=\'/game\'>対戦する</a></p></div>"',
         '"<div class=\'card\'><p><b>数当てゲーム</b></p><p>部屋番号ごとに決まる 1〜100 の数を当てるゲーム。</p>'
@@ -442,6 +478,9 @@ SEGMENTS = [
         '<p>参照VM（Python）／ JSランタイム（このサイト）／ C変換（ネイティブ）。'
         '同じプログラムが全部で動きます。C変換は型付きコード生成・エスケープ解析・'
         'ロープ構造ビルダーで、テキスト生成でもネイティブ言語を上回ります。</p></div>"',
+        '"<div class=\'card\'><p><b>ソースコード（GitHub）</b></p>'
+        '<p>仕様書・実装・テスト一式を公開しています：'
+        '<a href=\'https://github.com/dp8d9s-cloud/nx-s\'>github.com/dp8d9s-cloud/nx-s</a></p></div>"',
         '"<p><a href=\'/\'>Homeへ戻る</a></p>"',
         f'"{FOOT}"',
     ]) + [
@@ -450,7 +489,7 @@ SEGMENTS = [
     ("harrier", [
         "200", ">4",
     ] + page([f'"{HEAD}"', f'"{NAV}"', f'"{HARRIER_HTML_1}"',
-              f'"{GAME_SRC}"', f'"{HARRIER_SHIM}"', f'"{FOOT}"']) + [
+              f'"{HARRIER_SHIM}"', f'"{FOOT}"']) + [
         "j@end",
     ]),
     ("end", [
