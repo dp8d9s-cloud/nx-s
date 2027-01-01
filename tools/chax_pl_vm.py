@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Protocol, Sequence
 
-from chax_pl_bytecode import Program, decode_program, verify_program
+from chax_pl_bytecode import OP_SPECS, Program, decode_program, verify_program
 from chax_pl_capabilities import SAFE_TOKEN, CapabilityBinding, load_capability_bindings
 from chax_pl_module import Function, Module, decode_module, verify_module
 from chax_pl_package import Package, decode_package, verify_package
@@ -548,6 +548,7 @@ class ChaXReferenceVm:
         for index, value in enumerate(initial_args):
             registers[index] = value
         pc = 0
+        cur_opcode: int | None = None
 
         while True:
             try:
@@ -559,6 +560,7 @@ class ChaXReferenceVm:
                     instruction = program.instructions[pc]
                     next_pc = pc + 1
                     opcode = instruction.opcode
+                    cur_opcode = opcode
                     op = instruction.operands
 
                     if opcode == 0x00:
@@ -1175,7 +1177,7 @@ class ChaXReferenceVm:
 
                     pc = next_pc
 
-            except ChaXVmTrap:
+            except ChaXVmTrap as trap:
                 while self._handlers and self._handlers[-1][2] > depth:
                     self._handlers.pop()
                 if self._handlers and self._handlers[-1][2] == depth:
@@ -1183,4 +1185,14 @@ class ChaXReferenceVm:
                     registers[_slot] = 1
                     pc = _target
                     continue
-                raise
+                # Round 15 diagnostics: on the uncaught path, name the
+                # faulting opcode (the pc is already in most messages).
+                # The innermost frame annotates first; the marker keeps
+                # outer frames from appending their CALL site as well.
+                # try/endtry still receives only code 1 (v2.12 contract).
+                msg = str(trap)
+                if "[op=" not in msg and cur_opcode is not None:
+                    spec = OP_SPECS.get(cur_opcode)
+                    name = spec[0] if spec else f"0x{cur_opcode:02X}"
+                    msg = f"{msg} [op={name}]"
+                raise ChaXVmTrap(msg) from trap

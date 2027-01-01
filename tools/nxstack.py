@@ -118,7 +118,10 @@ _DELTA = {"push": 1, "load": 1, "loadtext": 1, "loadreg": 1, "dup": 1, "binop": 
           "bnew": 1, "badd": -1, "bfin": 0,
           # v2.11+
           "tsort": 0, "pushfid": 1, "try": 0, "endtry": 0,
-          "switch": -1}
+          "switch": -1,
+          # v2.19 map shorthand sugar (Round 15): fused literal-key
+          # map ops; deltas are net (map slot is reused in place).
+          "mgetlit": 0, "msetlit": -1, "mhaslit": 0, "mdellit": 0}
 
 
 def _items(text: str) -> list:
@@ -246,6 +249,15 @@ def _parse_item(tok: str, at: int):
     m = re.fullmatch(r"f([0-9]+)", tok)
     if m:
         return ("pushfid", int(m.group(1)))
+    m = re.fullmatch(r'([gshd])"((?:\\.|[^"\\])*)"', tok)
+    if m:
+        # v2.19 shorthand: g"k" / s"k" / h"k" / d"k" fuse the literal
+        # key push with mget / set / has / mdel. Keys are single
+        # whitespace-free tokens by construction (the scanner splits
+        # on spaces); keys with spaces use the long form.
+        kind = {"g": "mgetlit", "s": "msetlit",
+                "h": "mhaslit", "d": "mdellit"}[m.group(1)]
+        return (kind, _unescape(m.group(2)))
     if tok.startswith("sw{") and tok.endswith("}"):
         return ("switch", _parse_switch(tok, at))
     m = re.fullmatch(r"trp([0-9]+)", tok)
@@ -344,6 +356,10 @@ def _tokenize_items(text: str):
             if arg not in pool:
                 pool.append(arg)
             items.append(("loadtext", pool.index(arg)))
+        elif kind in ("mgetlit", "msetlit", "mhaslit", "mdellit"):
+            if arg not in pool:
+                pool.append(arg)
+            items.append((kind, pool.index(arg)))
         elif kind == "switch":
             cases = []
             for vkind, vval, target in arg:
@@ -784,6 +800,31 @@ def _compile_item_list(items, preloaded: int = 0):
             instrs.append(IRInstruction("MAP_HAS", (r, mp, key)))
             wrote(r)
             stack.append(r)
+        elif kind == "mgetlit":
+            mp = stack.pop()
+            t = temp_block(1)
+            instrs.append(IRInstruction("LOAD_TEXT", (t, arg)))
+            r = push_reg()
+            instrs.append(IRInstruction("MAP_GET", (r, mp, t)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "msetlit":
+            value = stack.pop()
+            t = temp_block(1)
+            instrs.append(IRInstruction("LOAD_TEXT", (t, arg)))
+            instrs.append(IRInstruction("MAP_SET", (stack[-1], t, value)))
+        elif kind == "mhaslit":
+            mp = stack.pop()
+            t = temp_block(1)
+            instrs.append(IRInstruction("LOAD_TEXT", (t, arg)))
+            r = push_reg()
+            instrs.append(IRInstruction("MAP_HAS", (r, mp, t)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "mdellit":
+            t = temp_block(1)
+            instrs.append(IRInstruction("LOAD_TEXT", (t, arg)))
+            instrs.append(IRInstruction("MAP_DEL", (stack[-1], t)))
         elif kind == "xeq":
             b = stack.pop()
             a = stack.pop()

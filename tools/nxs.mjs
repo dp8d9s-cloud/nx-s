@@ -369,6 +369,8 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
     const items = fn.items;
     const handlers = [];
     let pc = 0;
+    let curItem = -1;
+    let curTok = null;
     const pop = () => {
       if (!stack.length) throw new Trap("stack underflow");
       return stack.pop();
@@ -380,6 +382,8 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
     while (pc < items.length) {
       if (++steps > maxSteps) throw new Trap("step budget");
       const tok = items[pc++];
+      curItem = pc - 1;
+      curTok = tok;
       let m;
       if (tok.length >= 2 && tok.startsWith('"')) {
         stack.push(new TextVal(tok.slice(1, -1).replace(/\\(.)/g, "$1")));
@@ -534,6 +538,7 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
               throw new Trap("JSON key contains a lone surrogate");
             if (typeof val === "string" && loneSurrogate.test(val))
               throw new Trap("JSON string contains a lone surrogate");
+            if (typeof val === "string") return new TextVal(val);
             if (val === null) return 0;
             if (typeof val === "boolean") return val ? 1 : 0;
             if (typeof val === "object" && !Array.isArray(val))
@@ -655,25 +660,26 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
         if (!Array.isArray(l)) throw new Trap("len: not a list");
         stack.push(l.length);
       } else if (tok === "map") { stack.push(new Map()); }
-      else if (tok === "set") {
-        const v = pop(), k = pop(), mp = stack[stack.length - 1];
+      else if (tok === "set" || (m = /^s"((?:\\.|[^"\\])*)"$/.exec(tok))) {
+        // (v2.19: s"k" is the fused form; the key comes from the token)
+        const v = pop(), k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = stack[stack.length - 1];
         if (!(mp instanceof Map)) throw new Trap("set: not a map");
         if (mp.size >= MAX_ITEMS) throw new Trap("map too large");
         mp.set(keyNorm(k), v);
-      } else if (tok === "mget") {
-        const k = pop(), mp = pop();
+      } else if (tok === "mget" || (m = /^g"((?:\\.|[^"\\])*)"$/.exec(tok))) {
+        const k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = pop();
         if (!(mp instanceof Map) || !mp.has(keyNorm(k))) throw new Trap("mget: missing key");
         stack.push(mp.get(keyNorm(k)));
-      } else if (tok === "has") {
-        const k = pop(), mp = pop();
+      } else if (tok === "has" || (m = /^h"((?:\\.|[^"\\])*)"$/.exec(tok))) {
+        const k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = pop();
         if (!(mp instanceof Map)) throw new Trap("has: not a map");
         stack.push(mp.has(keyNorm(k)) ? 1 : 0);
       } else if (tok === "mlen") {
         const mp = pop();
         if (!(mp instanceof Map)) throw new Trap("mlen: not a map");
         stack.push(mp.size);
-      } else if (tok === "mdel") {
-        const k = pop(), mp = stack[stack.length - 1];
+      } else if (tok === "mdel" || (m = /^d"((?:\\.|[^"\\])*)"$/.exec(tok))) {
+        const k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = stack[stack.length - 1];
         if (!(mp instanceof Map)) throw new Trap("mdel: not a map");
         if (!mp.has(keyNorm(k))) throw new Trap("mdel: missing key");
         mp.delete(keyNorm(k));
@@ -778,7 +784,17 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
           stack.push(1);
           pc = h.target;
           caught = true;
-        } else throw e;
+        } else {
+          // Round 15 diagnostics: on the uncaught path, name the
+          // faulting source item. The innermost frame annotates
+          // first; the marker keeps outer frames from appending
+          // their call site. Handlers still receive only code 1.
+          if (e instanceof Trap && curTok !== null
+              && !e.message.includes("[item ")) {
+            throw new Trap(`${e.message} [item ${curItem}: ${curTok}]`);
+          }
+          throw e;
+        }
       }
     }
     throw new Trap("fell off end without ret");

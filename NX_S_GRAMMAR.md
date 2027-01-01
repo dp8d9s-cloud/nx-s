@@ -110,6 +110,17 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
 - v2.13: `f<id>` pushes a function id, `clv<argc>` calls indirectly;
   nxasm imports: `use:min` + `cl@min.2`.
 - v2.14: `rxf` — linear-time regex search (no backtracking, no ReDoS).
+- v2.16 TEXT BUILDER: `bnew` (0x6E) pushes a fresh mutable builder;
+  `badd` (0x6F) appends a TEXT chunk in place (builder total capped
+  at 1,048,576 chars; non-builder / non-TEXT operands trap); `bfin`
+  (0x70) snapshots the builder into an immutable TEXT (result over
+  32,768 chars traps; the builder stays usable afterwards). Builders
+  follow the list/map family: reference-copied by MOV and never valid
+  where TEXT/TOKEN/INT is required, so they cannot cross a capability
+  boundary.
+- v2.18 LIST_SET: `lset` (0x71) — stack [..., list, index, value] ->
+  [..., list]; writes in place (aliases see the mutation, like
+  `psh`); the index must satisfy 0 <= i < len, otherwise trap.
 
 ## v2.17 hardening
 
@@ -132,3 +143,35 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   stay exact via BigInt).
 - Unknown escapes in text literals (e.g. \q) drop the backslash
   on all runtimes ('aqb'); only \" and \\ are special.
+
+## v2.19 (Round 15)
+
+- Map shorthand sugar (compiler-level, no new opcodes): `g"k"` /
+  `s"k"` / `h"k"` / `d"k"` fuse a literal key with `mget` / `set` /
+  `has` / `mdel`. Stack effects: `g"k"` [map] -> [value],
+  `s"k"` [map, value] -> [map], `h"k"` [map] -> [0/1],
+  `d"k"` [map] -> [map]. The key resolves through the same literal
+  pool as "..." literals and the emitted instructions are exactly
+  MAP_GET / MAP_SET / MAP_HAS / MAP_DEL, so semantics (including
+  the VM's SAFE_TOKEN key rule on MAP_SET) are identical to the
+  long forms. A key is one whitespace-free token: keys containing
+  spaces use the long form. Supported by nxstack and nxs.mjs (and
+  therefore nxsa); nxfast's charter does not include maps.
+- Trap diagnostics: uncaught trap messages now name the faulting
+  instruction. Reference VM: the existing `at pc=N` gains an
+  `[op=NAME]` suffix (e.g. `division by zero at pc=2 [op=I64_DIV]`).
+  nxs.mjs: an `[item N: tok]` suffix (source item index and token).
+  Only the message text changed; try/endtry handlers still receive
+  exactly code 1 (v2.12 contract). Compile-time errors were already
+  structured (`NXE@<index>: stmt/expected/got/fix`).
+- nxfast TEXT charter: the fast JS runner now also executes TEXT
+  literals and `cat` / `tlen` / `tchar` / `tslice` / `xeq` with
+  nxs.mjs semantics, as long as TEXT stays on the stack. Named
+  registers and call arguments remain numeric in nxfast: storing a
+  TEXT value or passing one as a call argument traps there (nxs.mjs
+  and the VM accept both). List/map/JSON/regex remain outside the
+  fast charter and are rejected at decode time.
+- nxs.mjs `jparse` now wraps parsed strings in TEXT (TextVal),
+  matching the reference VM and nxsa.mjs; previously they came back
+  as bare JS strings and TEXT consumers (esc/cat/xeq/tlen/split)
+  trapped on them in the sync runtime only.

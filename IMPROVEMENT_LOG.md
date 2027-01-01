@@ -261,3 +261,90 @@ Adversarial probing found and fixed:
   main bundle is 114 KB (payload 129 KB — close to the limit;
   future growth should split more aggressively).
 - Suite: 489 PASS.
+
+## Round 14 — 2026-12-31 (manual) NX Harrier v2 + image draw command
+- Stages: 20 stage-kills advance; 4 rotating background themes;
+  enemy speed/spawn/fire/HP scale with stage. Boss every 3rd
+  stage (approach/strafe/bob, 3-way spread, HUD HP bar, big
+  score, guaranteed power-up drop). Power-up item: 12% drop,
+  15 s twin shot with HUD countdown. All logic in NX-S
+  (fn23 update grew boss/item/stage blocks; HUD shows STAGE,
+  TWIN timer, boss bar; stage/WARNING banners in main).
+- 60 Hz logic retune (all speeds/timers rescaled from the 30 Hz
+  original); the shim steps at 16.7 ms, 30 FPS mode renders
+  every other tick. BGM: WebAudio synthwave loop + new SFX
+  codes 5/6, mute toggle, fullscreen button, FPS toggle.
+- Draw protocol v2: cmd 5 = image(assetId, x, y, w, h),
+  emitted by fn29 for the boss body. Shim resolves ids through
+  its ASSETS manifest, preloads, drawImage when loaded, and
+  falls back to vector circles when not — the game never
+  depends on an asset existing. Assets are served by the
+  nxs-runtime Worker (/assets/boss.svg, a placeholder) because
+  the deploy argument limit (~128 KB) forbids inlining them
+  into the nxs-demo bundle.
+- The game source also moved out of the page: the shim fetches
+  /harrier.nxs from the runtime Worker. With HEAD OG/Twitter
+  meta added and FOOT/HEAD trimmed, the site payload is
+  127,827 bytes (deploy10 was 129,296). PWA: manifest +
+  service worker + icon served by the bundle handler;
+  home-screen installable.
+- Bugfix found on the way: reset() zeroed BEST and the shim
+  then persisted 0 over the saved best score. The program now
+  preserves BEST across resets and the shim only persists
+  increases.
+- Verified: playtest 40 checks PASS (incl. boss/image/soak
+  7200 ticks, 0 traps), suite 489 PASS, production E2E with
+  live bytes (game source byte-identical, cmd 5 emitted,
+  asset 200 image/svg+xml, all routes 200).
+
+## Round 15 — 2027-01-01 (manual) language brush-up batch (v2.19)
+- Item 1 (jparse TEXT parity): nxs.mjs's JSON reviver returned bare
+  JS strings; the VM (ChaXText) and nxsa.mjs (locally patched)
+  return TEXT, so esc/cat/xeq/tlen/split trapped on parsed strings
+  in the sync runtime only. The wrap now lives in nxs.mjs itself
+  and make_nxsa.py's patch-in replacement was removed. Parity
+  cases (jparse -> esc/cat/xeq/tlen/split chains) are in
+  tools/test_nxr14.py and pass on VM + JS.
+- Item 2 (grammar catch-up): NX_S_GRAMMAR.md gains the missing
+  v2.16 TEXT BUILDER and v2.18 LIST_SET sections plus a v2.19
+  section covering everything below.
+- Item 3 (map shorthand sugar, v2.19): g"k" / s"k" / h"k" / d"k"
+  fuse a literal key with mget / set / has / mdel. nxstack resolves
+  the key through the literal pool and emits exactly MAP_GET /
+  MAP_SET / MAP_HAS / MAP_DEL; nxs.mjs merges the fused forms into
+  the long-form branches (same messages, same semantics, including
+  the VM's SAFE_TOKEN key rule on MAP_SET). Keys are single
+  whitespace-free tokens; spaced keys use the long form. Measured
+  on T4-shaped programs (cl100k): extract x3 43 -> 38 tokens,
+  build x3 39 -> 34, extract x6 79 -> 69 — a real but modest
+  ~12-13% (about 1.7 tokens saved per access). The remaining T4
+  gap is Python's .values()-style bulk access, not key spelling.
+- Item 4 (trap diagnostics): uncaught VM trap messages gain an
+  [op=NAME] suffix (the pc was already there); nxs.mjs messages
+  gain [item N: tok]. Only message text changed — try/endtry
+  handlers still receive exactly code 1. Compile-time errors were
+  already structured (NXE@<index>: stmt/expected/got/fix), so
+  nxc/nxstack needed no change.
+- Item 5 (nxfast TEXT charter): literals + cat / tlen / tchar /
+  tslice / xeq now run on the fast path with nxs.mjs semantics,
+  as long as TEXT stays on the stack; TEXT into a named register
+  or a call argument traps there (Float64 register file). Parity:
+  tools/test_nxfast_text.mjs all PASS. Numeric cost of the wider
+  charter, measured A/B on a register-loop kernel (best of 7,
+  interleaved): 203 -> 222 ns/iter (~+9%), from the STORE type
+  guard and wider dispatch.
+- Production: both Workers redeployed (runtime payload 106,420;
+  site payload 129,440 — the sugar branches were merged into the
+  long forms to stay under the 130,000 deploy guard). E2E on
+  production bytes: runtime contains the fix; harrier/buster
+  sources byte-identical after strip; BUSTER playtest all
+  functional checks PASS (its <8 ms/tick perf check read
+  9.47 ms/tick, but the pre-round runtime A/B read 9.49 in the
+  same window — VM load, not a regression); Harrier driver on
+  production bytes: title -> play, 3600-frame soak, 0 traps.
+  All nxs-demo routes 200; SNS re-verified 41/41 on the
+  regenerated nxsa. Note: the original Round 13 Harrier playtest
+  script was never saved to the workspace; the production driver
+  covers phase transitions + soak, not the old 40 checks.
+- Suite: 499 PASS (skip 26) = 489 + 10 new (test_nxr14).
+  Fuzzer: 750 programs over 5 seeds, 0 mismatches. NX bot 34/34.

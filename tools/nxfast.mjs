@@ -1,9 +1,14 @@
 // NX-S fast runner: items are pre-decoded ONCE into numeric opcodes,
 // then executed by a tight dispatch loop (V8 JITs it). Charter: the
 // NUMERIC fast path (ints + floats, control flow, calls, switch,
-// try). Text/list/map/JSON/regex programs belong on nxs.mjs; decode
-// rejects them with a Trap instead of mis-running them.
-import { scan, parseSections, Trap } from "./nxs.mjs";
+// try) plus, since Round 15 (v2.19), stack-local TEXT: literals,
+// cat / tlen / tchar / tslice / xeq with exactly nxs.mjs semantics.
+// Charter boundaries for TEXT: named registers and call arguments
+// stay numeric (a TEXT store/argument traps instead of corrupting
+// the Float64 register file), and list/map/JSON/regex programs
+// still belong on nxs.mjs; decode rejects them with a Trap instead
+// of mis-running them.
+import { scan, parseSections, Trap, TextVal } from "./nxs.mjs";
 
 const OP = {
   PUSH: 1, LOADREG: 2, STORE: 3, ADD: 4, SUB: 5, MUL: 6, DIV: 7,
@@ -12,6 +17,14 @@ const OP = {
   SHR: 23, DRP: 24, SWP: 25, FADD: 26, FSUB: 27, FMUL: 28, FDIV: 29,
   FLT: 30, FEQ: 31, I2F: 32, F2I: 33, FSQRT: 34, TRY: 35, ENDTRY: 36,
   CALLV: 37, SWITCH: 38,
+  // v2.19 TEXT (Round 15)
+  PUSHT: 39, TCAT: 40, TLEN: 41, TCHAR: 42, TSLICE: 43, TXEQ: 44,
+};
+
+const MAX_TEXT = 32768;
+const asTextF = (v) => {
+  if (!(v instanceof TextVal)) throw new Trap("expected TEXT");
+  return v.s;
 };
 
 function decodeSwitch(tok, tables) {
@@ -36,8 +49,13 @@ function decodeSwitch(tok, tables) {
 
 function decode(items) {
   const tables = [];
+  const texts = [];
   const code = items.map((tok) => {
     let m;
+    if (tok.length >= 2 && tok.startsWith('"')) {
+      texts.push(tok.slice(1, -1).replace(/\\(.)/g, "$1"));
+      return [OP.PUSHT, texts.length - 1, 0];
+    }
     if (/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(tok)) {
       if (!tok.includes(".")) {
         const bi = BigInt(tok);
@@ -86,10 +104,15 @@ function decode(items) {
       case "i2f": return [OP.I2F, 0, 0];
       case "f2i": return [OP.F2I, 0, 0];
       case "fsqrt": return [OP.FSQRT, 0, 0];
+      case "cat": return [OP.TCAT, 0, 0];
+      case "tlen": return [OP.TLEN, 0, 0];
+      case "tchar": return [OP.TCHAR, 0, 0];
+      case "tslice": return [OP.TSLICE, 0, 0];
+      case "xeq": return [OP.TXEQ, 0, 0];
       default: throw new Trap(`nxfast: unsupported item ${tok}`);
     }
   });
-  return { code, tables };
+  return { code, tables, texts };
 }
 
 const bitOp = (tok, x, y) => {
@@ -119,10 +142,15 @@ export function runFast(text) {
   function callFnBody(fid, args) {
     const fn = fns.get(fid);
     if (!fn) throw new Trap(`unknown function ${fid}`);
-    const { code, tables } = fn;
+    const { code, tables, texts } = fn;
+    for (const v of args) {
+      if (typeof v !== "number")
+        throw new Trap("nxfast: call arguments stay numeric (TEXT is stack-local)");
+    }
     const regs = new Float64Array(16);
     for (let i = 0; i < args.length; i++) regs[i] = args[i];
     const stack = [...args];
+    const popText = () => asTextF(stack.pop());
     const handlers = [];
     let pc = 0;
     let caught = true;
@@ -133,8 +161,43 @@ export function runFast(text) {
           const [op, a, b] = code[pc++];
           switch (op) {
             case OP.PUSH: stack.push(a); break;
+            case OP.PUSHT: stack.push(new TextVal(texts[a])); break;
             case OP.LOADREG: stack.push(regs[a]); break;
-            case OP.STORE: regs[a] = stack.pop(); break;
+            case OP.STORE: {
+              const v = stack.pop();
+              if (typeof v !== "number")
+                throw new Trap("nxfast: registers stay numeric (TEXT is stack-local)");
+              regs[a] = v;
+              break;
+            }
+            case OP.TCAT: {
+              const b = popText(), a2 = popText();
+              const out = a2 + b;
+              if (out.length > MAX_TEXT) throw new Trap("text too large");
+              stack.push(new TextVal(out));
+              break;
+            }
+            case OP.TLEN: stack.push(Array.from(popText()).length); break;
+            case OP.TCHAR: {
+              const i = stack.pop(), s = popText();
+              const chars = Array.from(s);
+              if (i < 0 || i >= chars.length) throw new Trap("tchar out of range");
+              stack.push(chars[i].codePointAt(0));
+              break;
+            }
+            case OP.TSLICE: {
+              const hi = stack.pop(), lo = stack.pop(), s = popText();
+              const chars = Array.from(s);
+              if (lo < 0 || hi < lo || hi > chars.length)
+                throw new Trap("tslice out of range");
+              stack.push(new TextVal(chars.slice(lo, hi).join("")));
+              break;
+            }
+            case OP.TXEQ: {
+              const b = popText(), a2 = popText();
+              stack.push(a2 === b ? 1 : 0);
+              break;
+            }
             case OP.ADD: { const y = stack.pop(); stack.push(stack.pop() + y); break; }
             case OP.SUB: { const y = stack.pop(); stack.push(stack.pop() - y); break; }
             case OP.MUL: { const y = stack.pop(); stack.push(stack.pop() * y); break; }
