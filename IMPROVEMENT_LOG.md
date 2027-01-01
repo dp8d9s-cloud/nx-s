@@ -670,3 +670,57 @@ Adversarial probing found and fixed:
   python, skipped=0 under solver-venv. JS: test_nxs_js
   6/6, nxfast text PASS, SNS 44/44, nxbot 34/34. Fuzzer
   300 (seed 20) + 150 (seed 2020) programs, 0 mismatches.
+
+## Round 21 (2027-01-01) — 布石 toward adoption (③)
+
+Theme: the language-side homework is done (roadmap has only
+the deliberately-unclaimed R10 left), so this round worked
+the adoption side: the missing weak-model evidence, the
+publication materials, and an operations track record.
+
+- A (weak-model generation bench): NOT RUN — every
+  generation route was measured closed on 2027-01-01.
+  AMD TokenLab: HTTP 403 access_expired (period ended,
+  matching the 2026-12-29 expiry note). OpenAI: catalog
+  reachable and the smallest class (gpt-5.4-nano) selected,
+  but chat completions return HTTP 429 "You have no
+  credits remaining" on every model tried. Hugging Face:
+  read token works (whoami OK) but there is no inference
+  endpoint on the registered host (POST /api/models -> 404;
+  the router host is not registered). GitHub connector is
+  repo-MCP only. The kotabio bridge stays out of scope for
+  generation jobs per the standing rule. The bench itself
+  is fully built and preserved in bench_weak/ (tasks +
+  reference solutions + mechanical judges + runner), and
+  the judges were pre-validated with reference solutions:
+  24/24 pass across Python / NX-S / Blood, so no format is
+  unsolvable. Unblocks with any one of: TokenLab key
+  extension/reissue, or OpenAI credit top-up. Full record:
+  BENCH_WEAKMODEL_20270101.md. No numbers were invented
+  for the unrun bench.
+- B (publication materials, nothing published):
+  promo/zenn_article.md updated to the Round 15-20
+  confirmed values — vs Blood 9 wins / 2 ties / 0 losses,
+  text 3.17 vs 3.47 µs/rep on the preserved harness (the
+  lost-harness withdrawal is stated in the article), int
+  5.4 vs 6.03 ns, suite 560, NX Town live, bench_all
+  reproducibility, GitHub link; the JSON-task loss
+  paragraph now records the v2.19-v2.21 fix; the limits
+  section states the weak-model rematch is still unrun.
+  published: false kept (publishing is Kenta's move).
+  promo/devto_article.md created as the English version
+  on the same measured basis. promo/show_hn.md: facts memo
+  only, updated to the same values (blockers unchanged —
+  HN still needs Kenta's own account and hand-written
+  text).
+- C (operations health check): cron `nxs-health-check`
+  created (owner goal:cha-x-pl-ai, daily, Asia/Tokyo,
+  first run 2027-01-02 09:00 JST). It checks every
+  nxs-demo route, the NX Town top page, and
+  nxs-runtime /buster for HTTP 200, reports to the
+  language chat only when something is abnormal, and
+  stays silent when all is well. nxbot-board-check
+  untouched.
+- Language body unchanged this round. Suite re-confirmed:
+  Python discover Ran 560, OK (skipped=26 under system
+  python, as before).
