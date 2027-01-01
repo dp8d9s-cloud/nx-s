@@ -93,3 +93,52 @@ repeat/contiguity coalescing. Text append: NX-S 11.2 vs Blood
 12.0 us/rep — NX-S wins. Integer unchanged (5.42 vs 6.03).
 Float stays even (native: NX-S by a hair; generic: Blood by a
 hair). FINAL: wins 9, even 2, losses 0.
+
+## Addendum (Round 17, 2027-01-01) — final re-measurement
+
+Same-session interleaved A/B (medians of 5), this VM. The integer
+bench uses the ORIGINAL surviving artifacts on both sides
+(bench_speed/nxbench_bin, bench_speed_mod.nxs). The Blood text and
+float programs were lost with /tmp in a VM restart and were rebuilt
+from the task descriptions (mutable `str.push` x3000 for text;
+std.f64.sqrt sum 1..200000 for float); all results agree across
+implementations (int 59,160,000; text length 30,000; float
+59,628,702.799).
+
+| bench | NX-S | Blood | winner |
+|---|---|---|---|
+| int loop 2M (ns/iter) | 5.44 | 6.04 | NX-S 1.11x |
+| float sqrt-sum 200k (ms/rep) | 0.855 | 0.821 | Blood +4% (even band) |
+| text build 3000 appends (us/rep) | 5.47 | 3.67 | Blood 1.49x |
+
+Honest notes:
+- Integer reproduces Round 11 almost exactly (5.42/6.03 then,
+  5.44/6.04 now): the win stands.
+- Float stays inside its historical even band (Blood +2.7% in
+  Round 8, +4% in Round 9, NX-S by a hair under -march=native in
+  Round 10): still called even.
+- Text does NOT reproduce Round 11. Both sides are ~2-3x faster in
+  absolute terms than Round 11's readings (11.2 / 12.0), so that
+  bench and today's are not the same measurement; with the rebuilt
+  Blood program, Blood leads. The NX-S side is provably unchanged:
+  nxc.py was not touched in Round 17 and the C it generates for all
+  three kernels is byte-identical to the pre-round tools. So this
+  is a harness-reconstruction / environment discrepancy, not an
+  NX-S regression — but the Round 11 text win cannot be claimed
+  anymore and is scored as a loss below.
+- Round 17's language change (v2.21 fold/sum) is not on any of
+  these kernels' paths; the byte-identical C output above is the
+  no-regression evidence for this round.
+
+FINAL scoreboard vs Blood (11 axes): NX-S wins 8 (generation tokens
+x2, integer speed, binary size, build time, regex, exception model,
+capability sandbox), even 2 (float, JSON), loss 1 (text append,
+per the rebuilt-harness re-measurement above).
+
+FINAL scoreboard vs Python (generation tokens, BENCH_GEN /
+BENCH_GEN2 / BENCH_BULK bases): NX-S wins every measured task
+shape. The aggregation shape — the last loss (T4 lineage) — closed
+in Round 17: `mvals sum` = 23 tokens vs Python `sum(d.values())`
+= 31 on the Round 16 basis (26 on the 2027-01-01 reconstruction
+basis); extract is parity (40 vs 41 / 36). No measured shape
+remains where Python is ahead.

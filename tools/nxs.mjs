@@ -690,6 +690,33 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
         const mp = pop();
         if (!(mp instanceof Map)) throw new Trap("mkeys: not a map");
         stack.push([...mp.keys()].map((k) => typeof k === "string" ? new TextVal(k) : k));
+      } else if (tok === "fold") {
+        // v2.21: generic left fold. Stack [list, init, fid] -> the
+        // result of fn(acc, elem) folded over a snapshot of the list;
+        // the callee must take exactly 2 arguments. Calls go through
+        // callFn, so the depth (64) and step limits bound the fold
+        // exactly as they bound an explicit call loop.
+        const fid = pop(), init = pop(), l = pop();
+        if (!Array.isArray(l)) throw new Trap("fold: not a list");
+        const fn = fns.get(fid);
+        if (!fn) throw new Trap(`unknown function ${fid}`);
+        if (fn.argc !== 2)
+          throw new Trap("fold function must take exactly 2 arguments");
+        let acc = init;
+        for (const elem of [...l]) acc = callFn(fid, [acc, elem]);
+        stack.push(acc);
+      } else if (tok === "sum") {
+        // v2.21: dedicated integer aggregate (int elements only,
+        // mirroring the VM's LIST_SUM / LIST_SORT discipline).
+        const l = pop();
+        if (!Array.isArray(l)) throw new Trap("sum: not a list");
+        let total = 0;
+        for (const v of l) {
+          if (typeof v !== "number" || !Number.isInteger(v))
+            throw new Trap("sum requires an int list");
+          total += v;
+        }
+        stack.push(total);
       } else if (tok === "mdel" || (m = /^d"((?:\\.|[^"\\])*)"$/.exec(tok))) {
         const k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = stack[stack.length - 1];
         if (!(mp instanceof Map)) throw new Trap("mdel: not a map");

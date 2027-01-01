@@ -951,6 +951,55 @@ class ChaXReferenceVm:
                             raise ChaXVmTrap(f"MAP_KEYS requires a map at pc={pc}")
                         registers[dst] = list(target.keys())
 
+                    elif opcode == 0x74:  # FOLD (v2.21 extension)
+                        dst, list_reg, init_reg, fid_reg = op
+                        target = registers[list_reg]
+                        if not isinstance(target, list):
+                            raise ChaXVmTrap(f"FOLD requires a list at pc={pc}")
+                        if function_map is None:
+                            raise ChaXVmTrap(
+                                "FOLD requires a multi-function module or package")
+                        fid = _require_int(registers[fid_reg], pc=pc,
+                                           role="fold fid")
+                        callee = function_map.get(fid)
+                        if callee is None:
+                            raise ChaXVmTrap(f"unknown function id {fid}")
+                        if callee.arg_count != 2:
+                            raise ChaXVmTrap(
+                                "fold function must take exactly 2 arguments")
+                        acc = registers[init_reg]
+                        # Snapshot: the traversal sees the list as it
+                        # was at entry, even if the callee mutates an
+                        # alias of it. Each element call runs at
+                        # depth+1 on the shared step budget, exactly
+                        # like CALL_IND, so the existing depth and
+                        # step limits bound the whole fold.
+                        for element in list(target):
+                            child = self._run_function(
+                                program=callee.program,
+                                initial_args=(acc, element),
+                                function_map=function_map,
+                                depth=depth + 1,
+                                budget=budget,
+                                constants=constants,
+                            )
+                            acc = child.return_value
+                        registers[dst] = acc
+
+                    elif opcode == 0x75:  # LIST_SUM (v2.21 extension)
+                        dst, list_reg = op
+                        target = registers[list_reg]
+                        if not isinstance(target, list):
+                            raise ChaXVmTrap(f"LIST_SUM requires a list at pc={pc}")
+                        total = 0
+                        for element in target:
+                            if not isinstance(element, int) \
+                                    or isinstance(element, bool):
+                                raise ChaXVmTrap(
+                                    f"LIST_SUM requires an int list at pc={pc}")
+                            total += element
+                        registers[dst] = total
+
                     elif opcode == 0x54:  # LIST_SORT (v2.7 extension)
                         dst, list_reg = op
                         target = registers[list_reg]

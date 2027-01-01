@@ -123,7 +123,10 @@ _DELTA = {"push": 1, "load": 1, "loadtext": 1, "loadreg": 1, "dup": 1, "binop": 
           # map ops; deltas are net (map slot is reused in place).
           "mgetlit": 0, "msetlit": -1, "mhaslit": 0, "mdellit": 0,
           # v2.20 bulk map access (Round 16): map -> new list.
-          "mvals": 0, "mkeys": 0}
+          "mvals": 0, "mkeys": 0,
+          # v2.21 aggregation (Round 17): fold pops list+init+fid and
+          # pushes the result; sum is a unary aggregate like len.
+          "fold": -2, "sum": 0}
 
 
 def _items(text: str) -> list:
@@ -218,6 +221,7 @@ def _parse_item(tok: str, at: int):
                "tlen", "tchar", "tslice", "sort", "split",
                "bnew", "badd", "bfin",
                "not", "pop", "rev", "mlen", "mdel", "mvals", "mkeys",
+               "fold", "sum",
                "i2f", "f2i", "fsqrt", "fstr", "jparse", "jstr",
                "tsort", "endtry"):
         return (tok, None)
@@ -868,6 +872,21 @@ def _compile_item_list(items, preloaded: int = 0):
             a = stack.pop()
             r = push_reg()
             instrs.append(IRInstruction("MAP_KEYS", (r, a)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "fold":
+            fid_r = stack.pop()
+            init_r = stack.pop()
+            list_r = stack.pop()
+            r = push_reg()
+            instrs.append(IRInstruction(
+                "FOLD", (r, list_r, init_r, fid_r)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "sum":
+            a = stack.pop()
+            r = push_reg()
+            instrs.append(IRInstruction("LIST_SUM", (r, a)))
             wrote(r)
             stack.append(r)
         elif kind == "mdel":

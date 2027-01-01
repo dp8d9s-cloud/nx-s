@@ -51,6 +51,15 @@ STDLIB = [
         "<9", "1", "-", ">9", "j@loop",
         "@done", "<10", "ret",
     ])),
+    # v2.21 fold staples: with `fold` (FOLD) these give list
+    # aggregation in one item — `mvals 0 f17 fold`. Also callable
+    # directly as cl17.2 / cl@add.2.
+    ("fn17", ["fn17.2"] + assemble_items([  # add(a, b)
+        "+", "ret",
+    ])),
+    ("fn18", ["fn18.2"] + assemble_items([  # mul(a, b)
+        "*", "ret",
+    ])),
 ]
 
 STDLIB_SECTIONS = [items for _name, items in STDLIB]
@@ -65,6 +74,8 @@ STDLIB_NAMES = {
     "abs": (14, 1),
     "gcd": (15, 2),
     "pow": (16, 2),
+    "add": (17, 2),
+    "mul": (18, 2),
 }
 STDLIB_BY_ID = {fid: items for (_name, items), fid in
-                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16])}
+                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16, 17, 18])}

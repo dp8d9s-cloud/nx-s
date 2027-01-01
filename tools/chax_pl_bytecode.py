@@ -83,6 +83,13 @@ OP_SPECS = {
     # (same aliasing rule as LIST_GET).
     0x72: ("MAP_VALUES", ("reg", "reg")),
     0x73: ("MAP_KEYS", ("reg", "reg")),
+    # v2.21 extension (local revival draft): aggregation. FOLD is a
+    # generic left fold over a list through an indirect call (the
+    # callee must take exactly 2 arguments: accumulator, element);
+    # LIST_SUM is the dedicated integer aggregate (int elements only,
+    # like LIST_SORT). See spec/chax_pl_isa_v2_21_extension.json.
+    0x74: ("FOLD", ("reg", "reg", "reg", "reg")),
+    0x75: ("LIST_SUM", ("reg", "reg")),
     0x20: ("JMP", ("target",)),
     0x21: ("JMP_IF", ("reg", "target")),
     0x22: ("CALL", ("reg", "func", "reg", "argc")),

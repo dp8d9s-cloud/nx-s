@@ -9,8 +9,8 @@ by AI, not read by humans. It optimizes for generation cost
 - Three runtimes: Python reference VM, JavaScript, AOT-to-C
 - Differential fuzzer across runtimes (0 disagreements / 900)
 - Beats a native-compiled baseline (Blood) on generation tokens
-  (~1/2), int speed (5.4 vs 6.0 ns/iter) and text building
-  (11.2 vs 12.0 us/rep); 9 wins, 0 losses, 2 draws overall
+  (~1/2) and int speed (5.4 vs 6.0 ns/iter); 8 wins, 1 loss,
+  2 draws overall (see the Round 17 re-measurement note below)
 
 ## Measured evidence (2026-12-31, vs Blood 0.0.25, native-compiled)
 
@@ -36,7 +36,33 @@ Full data: [BENCH_BLOOD2_20261231.md](BENCH_BLOOD2_20261231.md),
 [BENCH_GEN_20261231.md](BENCH_GEN_20261231.md),
 [BENCH_SPEED_20261231.md](BENCH_SPEED_20261231.md)
 
-Test suite: **489 tests passing** (26 skipped).
+Test suite: **534 tests passing** (26 skipped).
+
+## Re-measurement (Round 17, 2027-01-01)
+
+Same-session A/B, medians of 5 (full data in BENCH_BLOOD2's
+Round 17 addendum):
+
+- Integer loop: **5.44 vs 6.04 ns/iter** — the win reproduces
+  almost exactly on the original surviving artifacts.
+- Float: **0.855 vs 0.821 ms/rep** — inside the historical even
+  band; still called even.
+- Text building: **5.47 vs 3.67 µs/rep (Blood wins)** — the
+  original Blood text/float harnesses were lost with /tmp in a
+  VM restart and were rebuilt from the task descriptions; both
+  sides read ~2-3x faster than in the 2026-12-31 bench, so the
+  two measurements are not the same one. The NX-S side is
+  unchanged (the C generated for all three kernels is
+  byte-identical to the pre-round tools). The 2026-12-31 text
+  win is therefore no longer claimed.
+
+Updated head-to-head total: **8 wins, 2 draws, 1 loss** for NX-S.
+
+Aggregation (v2.21, vs Python): the last losing token shape is
+closed — summing all values of a parsed object costs 23 tokens
+in NX-S (`mvals sum`) vs Python's 31 for `sum(d.values())`
+(Round 16 basis; 26 on the 2027-01-01 reconstruction basis).
+See BENCH_BULK_20270101.md.
 
 Live demos (site and games are themselves NX-S programs):
 - Site: https://nxs-demo.dp8d9s.workers.dev

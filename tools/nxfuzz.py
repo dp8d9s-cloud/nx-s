@@ -32,7 +32,7 @@ CHUNKS = ["ab", "xyz", "あい", "hello", "Q7", "日本語", "aa"]
 
 
 def gen(rng: random.Random):
-    shape = rng.choice(["int", "list", "text", "call", "textret", "bits", "float", "json", "jstr", "try", "rx", "join", "splitget", "edge", "edgefold", "mapbulk"])
+    shape = rng.choice(["int", "list", "text", "call", "textret", "bits", "float", "json", "jstr", "try", "rx", "join", "splitget", "edge", "edgefold", "mapbulk", "agg"])
     if shape == "int":
         a, b = rng.randint(2, 9), rng.randint(0, 50)
         m = rng.choice([97, 1000, 1000003])
@@ -105,6 +105,21 @@ def gen(rng: random.Random):
                "mvals >1 <1 0 get <1 1 get + <1 2 get + "
                "<0 mkeys len + ret")
         return src, "json-int"
+    if shape == "agg":
+        # v2.21: dedicated sum and generic fold (stdlib add / mul)
+        # must agree VM/JS. C is skipped for this kind: both ops are
+        # outside the C charter and rejected with NxError by design.
+        n1, n2, n3 = (rng.randint(0, 50) for _ in range(3))
+        which = rng.randrange(3)
+        if which == 0:
+            src = f"lst {n1} psh {n2} psh {n3} psh sum ret"
+        elif which == 1:
+            src = (f"lst {n1} psh {n2} psh {n3} psh 0 f17 fold ret"
+                   " fn17.2 + ret")
+        else:
+            src = (f"lst {n1} psh {n2} psh {n3} psh 1 f18 fold ret"
+                   " fn18.2 * ret")
+        return src, "agg-int"
     if shape == "try":
         k = rng.choice([0, 3, 7])
         src = assemble(
@@ -276,7 +291,7 @@ def main():
         results = {"py": py, "js": js_n}
         if kind == "edgefold":
             del results["js"]
-        if not args.skip_c and not kind.startswith(("json", "try", "rx")):
+        if not args.skip_c and not kind.startswith(("json", "try", "rx", "agg")):
             results["c"] = run_c(src, "int" if kind == "edgefold" else kind)
         vals = set(results.values())
         if len(vals) != 1:

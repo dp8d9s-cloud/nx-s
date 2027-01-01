@@ -189,3 +189,27 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   charter does not include maps. Rationale: bench round 2's T4 loss
   was the missing counterpart of Python's .values()/.keys() bulk
   access; see spec/chax_pl_isa_v2_20_extension.json.
+
+## v2.21 (Round 17)
+
+- Aggregation: `fold` (FOLD, 0x74) — stack [list, init, fid] ->
+  [result]: a generic left fold. The fid (pushed with `f<n>`, v2.13)
+  must name a function of exactly 2 arguments; acc starts as init
+  and is replaced by fn(acc, element) for each element of a
+  snapshot of the list, in order. Element calls run at call depth+1
+  on the shared step budget, exactly like `clv` (CALL_IND), so the
+  depth (64) and step limits bound the fold, and a trap inside the
+  callee propagates to the caller (whose `try` may catch it). An
+  empty list yields init with no calls. `sum` (LIST_SUM, 0x75) —
+  stack [list] -> [int]: the dedicated integer aggregate; every
+  element must be an int (bool excluded, the `sort` discipline),
+  otherwise trap; the empty list sums to 0. The stdlib gains fn17
+  `add` and fn18 `mul` as fold staples (`mvals 0 f17 fold`), also
+  callable as `cl@add.2` / `cl@mul.2`. Implemented in the reference
+  VM and nxs.mjs (nxsa inherits by derivation); the C AOT backend
+  rejects both with NxError (FOLD is an indirect call, LIST_SUM is
+  interpreter-only like TEXT_JOIN / TEXT_SPLIT), and nxfast's
+  charter does not include lists. Rationale: v2.20 made enumeration
+  possible but the sum still needed a hand-written loop (64 tokens
+  vs Python's 31 for sum(d.values())); see
+  spec/chax_pl_isa_v2_21_extension.json.

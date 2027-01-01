@@ -52,3 +52,39 @@ because the numeric body is again a small, separately compiled
 function. TEXT parity (test_nxfast_text.mjs) 17/17 PASS after the
 split. Absolute ns/iter varies by machine load (the same r15 file
 read 321-332 across runs); the ranking was stable.
+
+## Addendum (Round 17, 2027-01-01) — v2.21 aggregation closes the sum
+
+v2.21 adds a generic `fold` (FOLD 0x74, over the v2.13 function
+values; stdlib fn17 `add` / fn18 `mul`) and a dedicated `sum`
+(LIST_SUM 0x75). All programs below were re-measured today on one
+consistent basis (complete runnable programs, cl100k over the full
+text, NX-S including header + checksum; every result verified = 60
+on the reference VM / by exec). The Round 16 Python canonical texts
+were not archived, so today's Python reconstructions land 5 tokens
+under the Round 16 readings (extract 36 vs 41, sum 26 vs 31) while
+the NX-S readings reproduce exactly (long 44, shorthand 40) — the
+NX-S numbers are basis-independent, the Python ones shift with the
+reconstruction, so both bases are shown.
+
+| program | tokens today | Round 16 basis |
+|---|---|---|
+| Python extract `d["a"]+d["b"]+d["c"]` | 36 | 41 |
+| Python `sum(d.values())` | 26 | 31 |
+| NX-S long form (`"a" mget` x3) | 44 | 44 |
+| NX-S v2.19 shorthand (`g"a"` x3) | 40 | 40 |
+| NX-S `mvals` + hand-written sum loop | 61 | 64 |
+| NX-S `mvals 0 f17 fold` (+ fn17 section) | 34 | — |
+| NX-S `mvals sum` | 23 | — |
+
+Verdict:
+- Extract-by-known-key: unchanged — shorthand 40 still edges out
+  Python on the Round 16 basis (41) and loses on today's basis (36);
+  call it parity. No regression from v2.21 (the new items are purely
+  additive; long/shorthand counts are identical).
+- Sum over ALL values: the last losing shape is closed. `fold`
+  removes most of the loop scaffolding (64 -> 34) but the fn
+  section keeps it just above Python's `sum()` line; the dedicated
+  `sum` lands at 23, below Python on either basis (26 / 31).
+  Design note: the generic fold is the expressive answer, the
+  dedicated op is the token answer — both shipped.

@@ -441,3 +441,57 @@ Adversarial probing found and fixed:
   0 FAIL, test_nxfast_text 17/17, test_sns 44/44, Harrier 40/40,
   BUSTER all PASS. Fuzzer: 300 programs seed 16 + 150 seed 1616,
   0 mismatches (mapbulk shape included).
+
+## Round 17 — 2027-01-01 (manual) v2.21 aggregation + final scoreboard
+- v2.21 FOLD (0x74) + LIST_SUM (0x75) on VM / nxstack / nxs.mjs
+  (nxsa regenerated; make_nxsa.py gained the count-asserted await
+  replacement for fold's per-element call). FOLD is a generic left
+  fold over the v2.13 function values: stack [list, init, fid],
+  callee arity exactly 2, snapshot traversal, element calls at
+  depth+1 on the shared step budget (CALL_IND discipline — depth
+  64 and step limits bound the fold, callee traps propagate into
+  the caller's try). LIST_SUM is the dedicated int aggregate
+  (LIST_SORT's int-only discipline; empty = 0). stdlib gains fn17
+  add / fn18 mul as fold staples. C AOT rejects both with NxError
+  (indirect call / interpreter-only, like TEXT_JOIN); nxfast
+  rejects them as outside its charter (no lists). Spec
+  spec/chax_pl_isa_v2_21_extension.json; grammar gained a v2.21
+  section. Design call: BOTH the generic fold and the dedicated
+  sum — the fold is the expressive answer, the sum is the token
+  answer (measured below).
+- Adversarial coverage in test_nxv221.py (22 tests): empty list /
+  empty sum, 4096-element cap list (sum and fold), trapping callee
+  (propagates; caught by caller's try -> 777), unknown fid, wrong
+  argc, non-list, mixed-type and float elements in sum, float
+  accumulator fold, step budget stopping a fold mid-flight, C
+  rejection, nxsa parity. Fuzzer gained an "agg" shape (C skipped
+  by design): 300 programs seed 17 + 150 seed 1717, 0 mismatches.
+- Token re-measurement (BENCH_BULK addendum): the aggregation
+  shape — NX-S's last losing shape vs Python — is closed.
+  mvals+loop 64 -> fold 34 -> sum 23, against Python
+  sum(d.values()) = 31 (Round 16 basis) / 26 (today's
+  reconstruction basis). Extract is parity (shorthand 40 vs
+  Python 41 / 36); no regression (long/shorthand counts identical,
+  new items purely additive).
+- Speed rematch vs Blood (BENCH_BLOOD2 addendum): int reproduces
+  Round 11 (NX-S 5.44 vs Blood 6.04 ns/iter, win stands); float
+  0.855 vs 0.821 ms/rep (Blood +4%, inside the historical even
+  band); text does NOT reproduce — the Blood text/float harnesses
+  were lost with /tmp and rebuilt from the task descriptions, and
+  with the rebuilt Blood program Blood leads 3.67 vs 5.47 us/rep
+  (both sides ~2-3x faster in absolute terms than Round 11's
+  11.2/12.0, so it is not the same measurement). No NX-S
+  regression: nxc.py untouched this round and the generated C for
+  all three kernels is byte-identical to the pre-round tools.
+  The Round 11 text win is therefore no longer claimed.
+- FINAL scoreboard vs Blood: 8 wins, 2 even (float, JSON),
+  1 loss (text append, rebuilt-harness basis). Vs Python
+  (generation tokens): every measured shape won or parity —
+  no losing shape remains.
+- Suite: Python discover Ran 534 (= Round 16's 512 + 22 new),
+  all OK, skipped=26 unchanged. JS: test_nxs_js 6/0, nxfast text
+  17/17, SNS 44/44, nxbot 34/34. Production: runtime + site +
+  SNS redeployed (payloads 108,728 / 107,689 / 73,209 B);
+  production runtime.mjs carries fold/sum; Harrier playtest
+  40/40 PASS on production bytes; BUSTER ALL PASS (6.967
+  ms/tick); site all 13 routes 200; SNS 200.
