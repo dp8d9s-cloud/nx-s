@@ -937,6 +937,20 @@ class ChaXReferenceVm:
                             raise ChaXVmTrap(f"MAP_DEL missing key at pc={pc}")
                         del target[key]
 
+                    elif opcode == 0x72:  # MAP_VALUES (v2.20 extension)
+                        dst, map_reg = op
+                        target = registers[map_reg]
+                        if not isinstance(target, dict):
+                            raise ChaXVmTrap(f"MAP_VALUES requires a map at pc={pc}")
+                        registers[dst] = list(target.values())
+
+                    elif opcode == 0x73:  # MAP_KEYS (v2.20 extension)
+                        dst, map_reg = op
+                        target = registers[map_reg]
+                        if not isinstance(target, dict):
+                            raise ChaXVmTrap(f"MAP_KEYS requires a map at pc={pc}")
+                        registers[dst] = list(target.keys())
+
                     elif opcode == 0x54:  # LIST_SORT (v2.7 extension)
                         dst, list_reg = op
                         target = registers[list_reg]

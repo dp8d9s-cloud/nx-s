@@ -32,7 +32,7 @@ CHUNKS = ["ab", "xyz", "あい", "hello", "Q7", "日本語", "aa"]
 
 
 def gen(rng: random.Random):
-    shape = rng.choice(["int", "list", "text", "call", "textret", "bits", "float", "json", "jstr", "try", "rx", "join", "splitget", "edge", "edgefold"])
+    shape = rng.choice(["int", "list", "text", "call", "textret", "bits", "float", "json", "jstr", "try", "rx", "join", "splitget", "edge", "edgefold", "mapbulk"])
     if shape == "int":
         a, b = rng.randint(2, 9), rng.randint(0, 50)
         m = rng.choice([97, 1000, 1000003])
@@ -97,6 +97,14 @@ def gen(rng: random.Random):
         n = rng.randint(0, 999)
         src = f'map >0 <0 "k" {n} set "s" "v" set jstr ret'
         return src, "json-text"
+    if shape == "mapbulk":
+        # v2.20: mvals / mkeys in insertion order; sums stay int so
+        # the three backends compare on one scalar (C skips json-*).
+        n1, n2, n3 = (rng.randint(0, 50) for _ in range(3))
+        src = (f'map >0 <0 "a" {n1} set "b" {n2} set "c" {n3} set '
+               "mvals >1 <1 0 get <1 1 get + <1 2 get + "
+               "<0 mkeys len + ret")
+        return src, "json-int"
     if shape == "try":
         k = rng.choice([0, 3, 7])
         src = assemble(

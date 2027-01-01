@@ -175,3 +175,17 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   matching the reference VM and nxsa.mjs; previously they came back
   as bare JS strings and TEXT consumers (esc/cat/xeq/tlen/split)
   trapped on them in the sync runtime only.
+
+## v2.20 (Round 16)
+
+- Bulk map access: `mvals` (MAP_VALUES, 0x72) — stack [map] ->
+  [list of values, insertion order]; `mkeys` (MAP_KEYS, 0x73) —
+  stack [map] -> [list of keys, insertion order]. The operand must
+  be a map, otherwise trap. The result is a fresh list; its elements
+  are references (the LIST_GET aliasing rule). Key elements keep
+  their type: int keys stay int, token keys stay TEXT. Implemented
+  in the reference VM and nxs.mjs (nxsa inherits by derivation);
+  the C AOT backend rejects them like every MAP_* op, and nxfast's
+  charter does not include maps. Rationale: bench round 2's T4 loss
+  was the missing counterpart of Python's .values()/.keys() bulk
+  access; see spec/chax_pl_isa_v2_20_extension.json.

@@ -348,3 +348,96 @@ Adversarial probing found and fixed:
   covers phase transitions + soak, not the old 40 checks.
 - Suite: 499 PASS (skip 26) = 489 + 10 new (test_nxr14).
   Fuzzer: 750 programs over 5 seeds, 0 mismatches. NX bot 34/34.
+
+## Round 16 — 2027-01-01 (manual) v2.20 bulk access, nxfast recovery, SNS KV redesign, Harrier playtest rebuilt, site payload fix
+- A (v2.20 MAP_VALUES 0x72 `mvals` / MAP_KEYS 0x73 `mkeys`): implemented
+  across bytecode spec, VM dispatch, nxstack (delta/parse/compile),
+  nxs.mjs (mkeys re-wraps normalized keys as TextVal), nxsa regenerated.
+  C AOT rejects maps wholesale already (consistent); nxfast charter has
+  no maps. Spec spec/chax_pl_isa_v2_20_extension.json; grammar section
+  added; fuzzer gained a "mapbulk" shape (json-int kind, C skipped).
+  Tests: tools/test_nxv220.py 13/13 PASS.
+  Token re-measure (cl100k, full runnable programs, VM-verified result
+  60): Python known-key extract 41; Python sum(d.values()) 31; NX-S
+  long form 44; NX-S shorthand 40; NX-S mvals+loop-sum 64. Honest
+  conclusion: known-key extraction (the actual T4 shape) now edges
+  Python (40 vs 41); whole-map summation still loses to .values()
+  (64 vs 31) because NX-S has no fold/reduce and loop scaffolding is
+  heavy. v2.20's win is expressiveness (key enumeration was impossible,
+  now possible). A dedicated fold/aggregate opcode is a separate
+  design decision, not taken here. Record: BENCH_BULK_20270101.md.
+- B (nxfast speed recovery): same-session, same harness (bench_speed
+  kernel, best-of-7 interleaved): pre-R14 numeric-only 309.0; R15
+  TEXT-charter single loop 326.6; R16 split loop 294.0 ns/iter — the
+  regression is recovered and the numeric baseline beaten by ~5%.
+  Technique: when the whole module is textFree (contains no TEXT
+  opcodes), run a numeric-only loop body equivalent to pre-R14 (no
+  STORE guard, no arg type checks, default fail-closed Trap);
+  textFree computed per function at decode, dispatched by
+  moduleTextFree. Two attempts were measured and REVERTED:
+  flattening the instruction stream into parallel typed arrays
+  (370.3 vs 321.2) and dropping only the STORE guard (329.6, neutral).
+  TEXT parity: test_nxfast_text.mjs 17/17 PASS.
+- C (NX Town KV consistency): data model redesigned in build_sns.py.
+  Admin moved to a dedicated `admin` key (name of first registrant),
+  checked dynamically on every request; admin field removed from user
+  records; meta counter abolished. Post listings rebuilt from the
+  post:* keyspace (new fn47 posts_sorted: collect + insertion sort by
+  ts desc, id desc tiebreak) for timeline/profile/search; delete is a
+  single KV_DEL; init check is post:1 absence; seeds only post:1..3.
+  Post ids: FIRST implemented as keyspace max+1 with read-back verify
+  — production rapid-fire test FAILED that design: KV_LIST lags GET
+  by seconds, every concurrent create derived the same id, and the
+  GET verify saw only the writer's own write (collision invisible).
+  Final design: 9-digit random ids (HOST_RANDOM), no shared state;
+  read-back verify retries with a fresh id only when a DIFFERENT
+  post is visible (not-yet-visible counts as success).
+  Local E2E (mock KV): 44/44 PASS (41 updated to the new model + 3
+  rapid-fire checks; pagination checks rewritten to completeness
+  invariants — same-second posts have no defined relative order).
+  Production: redeployed (payload 73,084 B). Prod E2E + rapid-fire:
+  16/17 immediate, 17/17 after propagation (rapid registrations x3 ->
+  exactly one admin; rapid posts x5 -> all landed with distinct ids
+  and searchable after LIST caught up; comment/like/delete/admin
+  delete/404/logout all verified; the one "failure" was a comment+
+  like read taken before PUT propagation, confirmed present seconds
+  later). Test data cleaned via direct KV ops; final state = seeds
+  post:1..3 only, admin unclaimed. Residual risks documented honestly
+  in SNS.md (listing visibility lag, same-second ordering, comment/
+  like record-level RMW, theoretical admin-claim window).
+- D (Harrier playtest rebuilt): tools/playtest_harrier.mjs created
+  and saved (fetches production bytes from nxs-runtime; URLs
+  overridable by env; exit 0 only on full pass). 40/40 PASS on
+  production bytes, 3.72 ms/frame at first run; re-run after the
+  Round 16 runtime redeploy also 40/40 PASS. Covers: boot/title,
+  start, 4-direction movement, clamps (PX ±9200, PY [0,6800]), fire/
+  SFX/bullet advance, enemy spawn/approach, white-box kill (+100,
+  KILLS+1, particles), hit (-1 life, INVULN 200, SFX 3), invuln
+  double-hit block, game over (PHASE 2, SFX 4, BEST kept), restart
+  via title, stage progression (SKILLS 19 + kill -> STAGE 2, banner
+  150), boss stage (STAGE 3, BOSSMAX 36), boss bullets, no normal
+  spawns during boss (600f), boss kill (+1750, STAGE 4, item drop),
+  item pickup (PUPT > 0), twin shot (exactly 2 bullets per fire
+  frame), determinism (same seed+input -> identical state at 600f),
+  soak (random input 3600f, 0 traps), perf < 8 ms, frame counter,
+  scroll advance.
+- E (site payload): root cause was \uXXXX escaping of Japanese text
+  (2,886 non-ASCII chars in site.nxs), not content growth. Fix:
+  ensure_ascii=False in build_bundle.py's site embedding and both
+  json.dumps layers of deploy.py. ZERO content cut. Payload
+  129,879 -> 106,791 chars (deploy.py count) = 112,557 UTF-8 bytes,
+  under the 120 KB target. Deploy interrupted once by a service
+  restart (production confirmed still on the old bundle), re-run
+  succeeded. Verified: all 13 routes 200; 12 routes byte-identical
+  between local render of the same bundle and production; omikuji
+  differs at equal length (per-request randomness, confirmed by two
+  production fetches differing).
+- Runtime worker also redeployed so production runtime.mjs carries
+  v2.20 (one deploy attempt was interrupted by a service restart and
+  confirmed not applied before retrying). After redeploy: Harrier
+  playtest 40/40 PASS again, BUSTER playtest ALL PASS (6.746 ms/tick).
+- Suite: Python discover Ran 512 (= Round 15's 499 + 13 new v2.20
+  tests), all OK, skipped=26 unchanged. JS: test_nxs_js 6 PASS /
+  0 FAIL, test_nxfast_text 17/17, test_sns 44/44, Harrier 40/40,
+  BUSTER all PASS. Fuzzer: 300 programs seed 16 + 150 seed 1616,
+  0 mismatches (mapbulk shape included).

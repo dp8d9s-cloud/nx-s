@@ -121,7 +121,9 @@ _DELTA = {"push": 1, "load": 1, "loadtext": 1, "loadreg": 1, "dup": 1, "binop": 
           "switch": -1,
           # v2.19 map shorthand sugar (Round 15): fused literal-key
           # map ops; deltas are net (map slot is reused in place).
-          "mgetlit": 0, "msetlit": -1, "mhaslit": 0, "mdellit": 0}
+          "mgetlit": 0, "msetlit": -1, "mhaslit": 0, "mdellit": 0,
+          # v2.20 bulk map access (Round 16): map -> new list.
+          "mvals": 0, "mkeys": 0}
 
 
 def _items(text: str) -> list:
@@ -215,7 +217,7 @@ def _parse_item(tok: str, at: int):
                "cat", "join", "str", "esc", "val", "xeq", "txt", "num",
                "tlen", "tchar", "tslice", "sort", "split",
                "bnew", "badd", "bfin",
-               "not", "pop", "rev", "mlen", "mdel",
+               "not", "pop", "rev", "mlen", "mdel", "mvals", "mkeys",
                "i2f", "f2i", "fsqrt", "fstr", "jparse", "jstr",
                "tsort", "endtry"):
         return (tok, None)
@@ -854,6 +856,18 @@ def _compile_item_list(items, preloaded: int = 0):
             a = stack.pop()
             r = push_reg()
             instrs.append(IRInstruction("MAP_LEN", (r, a)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "mvals":
+            a = stack.pop()
+            r = push_reg()
+            instrs.append(IRInstruction("MAP_VALUES", (r, a)))
+            wrote(r)
+            stack.append(r)
+        elif kind == "mkeys":
+            a = stack.pop()
+            r = push_reg()
+            instrs.append(IRInstruction("MAP_KEYS", (r, a)))
             wrote(r)
             stack.append(r)
         elif kind == "mdel":

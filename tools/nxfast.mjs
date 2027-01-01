@@ -112,7 +112,14 @@ function decode(items) {
       default: throw new Trap(`nxfast: unsupported item ${tok}`);
     }
   });
-  return { code, tables, texts };
+  // Round 16: a function is textFree when it contains no TEXT op at
+  // all. When EVERY function in the module is textFree, no TEXT value
+  // can exist anywhere (arguments and call returns included), and the
+  // numeric-only loop below — the pre-Round-15 loop body — is exact.
+  const textFree = !code.some(([op]) =>
+    op === OP.PUSHT || op === OP.TCAT || op === OP.TLEN ||
+    op === OP.TCHAR || op === OP.TSLICE || op === OP.TXEQ);
+  return { code, tables, texts, textFree };
 }
 
 const bitOp = (tok, x, y) => {
@@ -128,15 +135,140 @@ const bitOp = (tok, x, y) => {
 export function runFast(text) {
   const sections = parseSections(scan(text));
   const fns = new Map(sections.map((s) => [s.fid, decode(s.items)]));
+  const moduleTextFree = [...fns.values()].every((f) => f.textFree);
 
   let depth = 0;
   function callFn(fid, args) {
     if (++depth > 64) throw new Trap("call depth limit exceeded");
     try {
-      return callFnBody(fid, args);
+      return moduleTextFree ? callFnBodyNum(fid, args)
+                            : callFnBody(fid, args);
     } finally {
       depth--;
     }
+  }
+
+  // Numeric-only loop (the pre-Round-15 body): no TEXT cases, no
+  // STORE type guard, no argument type check. Reachable only when
+  // the whole module is textFree, so every value in flight is a
+  // number by construction; the default case still traps fail-closed.
+  function callFnBodyNum(fid, args) {
+    const fn = fns.get(fid);
+    if (!fn) throw new Trap(`unknown function ${fid}`);
+    const { code, tables } = fn;
+    const regs = new Float64Array(16);
+    for (let i = 0; i < args.length; i++) regs[i] = args[i];
+    const stack = [...args];
+    const handlers = [];
+    let pc = 0;
+    let caught = true;
+    while (caught) {
+      caught = false;
+      try {
+        while (pc < code.length) {
+          const [op, a, b] = code[pc++];
+          switch (op) {
+            case OP.PUSH: stack.push(a); break;
+            case OP.LOADREG: stack.push(regs[a]); break;
+            case OP.STORE: regs[a] = stack.pop(); break;
+            case OP.ADD: { const y = stack.pop(); stack.push(stack.pop() + y); break; }
+            case OP.SUB: { const y = stack.pop(); stack.push(stack.pop() - y); break; }
+            case OP.MUL: { const y = stack.pop(); stack.push(stack.pop() * y); break; }
+            case OP.DIV: {
+              const y = stack.pop();
+              if (y === 0) throw new Trap("division by zero");
+              stack.push(Math.trunc(stack.pop() / y));
+              break;
+            }
+            case OP.MOD: {
+              const y = stack.pop(); const x = stack.pop();
+              if (y === 0) throw new Trap("modulo by zero");
+              stack.push(x - Math.trunc(x / y) * y);
+              break;
+            }
+            case OP.EQ: { const y = stack.pop(); stack.push(stack.pop() === y ? 1 : 0); break; }
+            case OP.LT: { const y = stack.pop(); stack.push(stack.pop() < y ? 1 : 0); break; }
+            case OP.NE: { const y = stack.pop(); stack.push(stack.pop() !== y ? 1 : 0); break; }
+            case OP.LE: { const y = stack.pop(); stack.push(stack.pop() <= y ? 1 : 0); break; }
+            case OP.NOT: stack.push(stack.pop() === 0 ? 1 : 0); break;
+            case OP.BAND: case OP.BOR: case OP.BXOR:
+            case OP.SHL: case OP.SHR: {
+              const y = stack.pop(); const x = stack.pop();
+              stack.push(bitOp(op, x, y));
+              break;
+            }
+            case OP.JMP: pc = a; break;
+            case OP.JIF: if (stack.pop() !== 0) pc = a; break;
+            case OP.DUP: stack.push(stack[stack.length - 1]); break;
+            case OP.DRP: stack.pop(); break;
+            case OP.SWP: {
+              const y = stack.pop(); const x = stack.pop();
+              stack.push(y, x);
+              break;
+            }
+            case OP.CALL: {
+              const callArgs = stack.splice(stack.length - b, b);
+              stack.push(callFn(a, callArgs));
+              break;
+            }
+            case OP.CALLV: {
+              const fid2 = stack.pop();
+              const callArgs = stack.splice(stack.length - a, a);
+              stack.push(callFn(fid2, callArgs));
+              break;
+            }
+            case OP.TRY: handlers.push({ target: a, depth: stack.length }); break;
+            case OP.ENDTRY:
+              if (!handlers.length) throw new Trap("endtry without try");
+              handlers.pop();
+              break;
+            case OP.SWITCH: {
+              const disc = stack.pop();
+              for (const [kind, v, target] of tables[a]) {
+                if (kind === 2 || disc === v) { pc = target; break; }
+              }
+              break;
+            }
+            case OP.FADD: { const y = stack.pop(); stack.push(stack.pop() + y); break; }
+            case OP.FSUB: { const y = stack.pop(); stack.push(stack.pop() - y); break; }
+            case OP.FMUL: { const y = stack.pop(); stack.push(stack.pop() * y); break; }
+            case OP.FDIV: {
+              const y = stack.pop();
+              if (y === 0) throw new Trap("float division by zero");
+              stack.push(stack.pop() / y);
+              break;
+            }
+            case OP.FLT: { const y = stack.pop(); stack.push(stack.pop() < y ? 1 : 0); break; }
+            case OP.FEQ: { const y = stack.pop(); stack.push(stack.pop() === y ? 1 : 0); break; }
+            case OP.I2F: break;
+            case OP.F2I: {
+              const x = stack.pop();
+              if (!Number.isFinite(x) || Math.abs(x) >= 9223372036854775808)
+                throw new Trap("f2i out of range");
+              stack.push(Math.trunc(x));
+              break;
+            }
+            case OP.FSQRT: {
+              const x = stack.pop();
+              if (x < 0) throw new Trap("fsqrt of negative");
+              stack.push(Math.sqrt(x));
+              break;
+            }
+            case OP.RET: return stack.pop();
+            default: throw new Trap(`nxfast: outside numeric fast path (op ${op})`);
+          }
+        }
+      } catch (e) {
+        if (e instanceof Trap && handlers.length) {
+          const h = handlers.pop();
+          stack.length = h.depth;
+          stack.push(1);
+          pc = h.target;
+          caught = true;
+        } else throw e;
+      }
+    }
+    throw new Trap("fell off end");
   }
 
   function callFnBody(fid, args) {

@@ -78,6 +78,11 @@ OP_SPECS = {
     0x70: ("TEXT_BUILDER_FINISH", ("reg", "reg")),
     # v2.18 extension (local revival draft): indexed list write.
     0x71: ("LIST_SET", ("reg", "reg", "reg")),
+    # v2.20 extension (local revival draft): bulk map access. Both
+    # build a NEW list in insertion order; elements are references
+    # (same aliasing rule as LIST_GET).
+    0x72: ("MAP_VALUES", ("reg", "reg")),
+    0x73: ("MAP_KEYS", ("reg", "reg")),
     0x20: ("JMP", ("target",)),
     0x21: ("JMP_IF", ("reg", "target")),
     0x22: ("CALL", ("reg", "func", "reg", "argc")),

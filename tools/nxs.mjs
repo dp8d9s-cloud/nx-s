@@ -678,6 +678,18 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
         const mp = pop();
         if (!(mp instanceof Map)) throw new Trap("mlen: not a map");
         stack.push(mp.size);
+      } else if (tok === "mvals") {
+        // v2.20: bulk values as a new list, insertion order.
+        const mp = pop();
+        if (!(mp instanceof Map)) throw new Trap("mvals: not a map");
+        stack.push([...mp.values()]);
+      } else if (tok === "mkeys") {
+        // v2.20: bulk keys as a new list, insertion order. Text keys
+        // are stored normalized (plain strings) and re-wrap to TEXT
+        // so the list matches the VM's ChaXText elements.
+        const mp = pop();
+        if (!(mp instanceof Map)) throw new Trap("mkeys: not a map");
+        stack.push([...mp.keys()].map((k) => typeof k === "string" ? new TextVal(k) : k));
       } else if (tok === "mdel" || (m = /^d"((?:\\.|[^"\\])*)"$/.exec(tok))) {
         const k = m ? m[1].replace(/\\(.)/g, "$1") : pop(), mp = stack[stack.length - 1];
         if (!(mp instanceof Map)) throw new Trap("mdel: not a map");
