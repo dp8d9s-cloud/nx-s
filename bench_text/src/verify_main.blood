@@ -1,0 +1,15 @@
+namespace benchtextverify
+
+pub fn build() -> str {
+    let s: str = ""
+    let i: u64 = 0
+    while i < 3000 {
+        s.push("0123456789")
+        i = i + 1
+    }
+    s
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(build())?
+}

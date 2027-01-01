@@ -95,7 +95,8 @@ struct NxListS { int64_t len, cap; NxVal *data; };
 typedef struct NxSegS { const char *data; int64_t len; int64_t rep; } NxSeg;
 typedef struct NxSegBlockS NxSegBlock;
 struct NxSegBlockS { NxSegBlock *next; int64_t n; NxSeg segs[512]; };
-struct NxBuilderS { int64_t len, cps; NxSegBlock *head, *tail; };
+struct NxBuilderS { int64_t len, cps; NxSegBlock *head, *tail;
+                    NxSeg *last; };
 static NxStr nx_empty_s = {0, 0, ""};
 static int64_t nx_cp_len(const char *d, int64_t len);
 static char *nx_arena = NULL;
@@ -344,13 +345,16 @@ static NxBuilder *nx_builder_new(void) {
     NxBuilder *b = nx_alloc(sizeof(NxBuilder));
     b->len = 0; b->cps = 0;
     b->head = b->tail = nx_segblock_new();
+    b->last = NULL;
     return b;
 }
 static inline void nx_builder_add(NxBuilder *b, const NxStr *chunk) {
     if (b->len + chunk->len > 1048576) nx_trap(0x6F);
     if (chunk->len) {
-        NxSeg *last = b->tail->n
-            ? &b->tail->segs[b->tail->n - 1] : NULL;
+        /* b->last caches &tail->segs[tail->n - 1] (NULL when empty);
+           segments are only ever mutated through this function and
+           finish only reads them, so the cache cannot go stale */
+        NxSeg *last = b->last;
         if (last && last->data == chunk->data
                 && last->len == chunk->len) {
             last->rep++;
@@ -362,10 +366,12 @@ static inline void nx_builder_add(NxBuilder *b, const NxStr *chunk) {
                 b->tail->next = nx_segblock_new();
                 b->tail = b->tail->next;
             }
-            b->tail->segs[b->tail->n].data = chunk->data;
-            b->tail->segs[b->tail->n].len = chunk->len;
-            b->tail->segs[b->tail->n].rep = 1;
+            last = &b->tail->segs[b->tail->n];
+            last->data = chunk->data;
+            last->len = chunk->len;
+            last->rep = 1;
             b->tail->n++;
+            b->last = last;
         }
         b->len += chunk->len;
         b->cps += chunk->cps;
@@ -1689,6 +1695,8 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
                     f" *bt{pc} = bh{pc};")
                 lines.append(
                     f"    int64_t bl{pc} = 0, bp{pc} = 0;")
+                lines.append(
+                    f"    NxSeg *bs{pc} = (NxSeg *)0;")
             else:
                 lines.append(f"    {W(op[0])} = nx_builder_new();")
         elif name == "TEXT_BUILDER_ADD":
@@ -1700,8 +1708,7 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
                     f" nx_trap(0x6F);")
                 lines.append(
                     f"    if ({ch}->len) {{"
-                    f" NxSeg *_ls = bt{k}->n"
-                    f" ? &bt{k}->segs[bt{k}->n - 1] : (NxSeg *)0;"
+                    f" NxSeg *_ls = bs{k};"
                     f" if (_ls && _ls->data == {ch}->data"
                     f" && _ls->len == {ch}->len) _ls->rep++;"
                     f" else if (_ls && _ls->rep == 1"
@@ -1711,10 +1718,11 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
                     f" if (bt{k}->n == 512) {{"
                     f" bt{k}->next = nx_segblock_new();"
                     f" bt{k} = bt{k}->next; }}"
-                    f" bt{k}->segs[bt{k}->n].data = {ch}->data;"
-                    f" bt{k}->segs[bt{k}->n].len = {ch}->len;"
-                    f" bt{k}->segs[bt{k}->n].rep = 1;"
-                    f" bt{k}->n++; }}"
+                    f" _ls = &bt{k}->segs[bt{k}->n];"
+                    f" _ls->data = {ch}->data;"
+                    f" _ls->len = {ch}->len;"
+                    f" _ls->rep = 1;"
+                    f" bt{k}->n++; bs{k} = _ls; }}"
                     f" bl{k} += {ch}->len; bp{k} += {ch}->cps; }}")
             else:
                 lines.append(

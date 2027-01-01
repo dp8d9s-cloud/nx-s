@@ -1,0 +1,22 @@
+namespace benchtext
+
+pub fn bench() -> u64 {
+    let s: str = ""
+    let i: u64 = 0
+    while i < 3000 {
+        s.push("0123456789")
+        i = i + 1
+    }
+    std.text.len(s)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let total: u64 = 0
+    let r: u64 = 0
+    while r < 20000 {
+        total = total + bench()
+        r = r + 1
+    }
+    std.sys.Stdio.write_out(std.text.show(total))?
+    std.sys.Stdio.write_out("\n")?
+}

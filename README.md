@@ -23,7 +23,8 @@ Generation tokens — same model, same tasks, cl100k tokenizer:
 Execution speed — NX-S AOT-compiled to C, same-session medians:
 
 - Integer loop: **5.42 vs 6.03 ns/iter** (NX-S wins)
-- Text building: **11.2 vs 12.0 µs/rep** (NX-S wins)
+- Text building: **3.2 vs 3.5 µs/rep** (NX-S wins; preserved
+  harness, see the Round 18 re-measurement below)
 - Float: even
 
 Footprint:
@@ -36,7 +37,7 @@ Full data: [BENCH_BLOOD2_20261231.md](BENCH_BLOOD2_20261231.md),
 [BENCH_GEN_20261231.md](BENCH_GEN_20261231.md),
 [BENCH_SPEED_20261231.md](BENCH_SPEED_20261231.md)
 
-Test suite: **534 tests passing** (26 skipped).
+Test suite: **536 tests passing** (26 skipped).
 
 ## Re-measurement (Round 17, 2027-01-01)
 
@@ -57,6 +58,27 @@ Round 17 addendum):
   win is therefore no longer claimed.
 
 Updated head-to-head total: **8 wins, 2 draws, 1 loss** for NX-S.
+
+## Re-measurement (Round 18, 2027-01-01) — text settled
+
+The text harness is now preserved in this repo (`bench_text/`:
+sources, build and A/B runner, README with the full methodology)
+so the measurement is reproducible and cannot be lost again.
+Same task (append "0123456789" x3000, outputs verified
+byte-identical), standard release configurations (NX-S C via
+gcc -O3, Blood via `blood build --release`), 20,000 internal
+reps, external wall clock, medians of 9 interleaved rounds:
+
+- Text building: **3.21 / 3.18 vs 3.46 / 3.45 µs/rep (NX-S
+  wins, two runs)**. The gap was closed by a general C-backend
+  optimization — the builder caches its last segment instead of
+  recomputing its address on every add (4.61 µs/rep before the
+  change, same harness). The 2026-12-31 absolute values
+  (11.2 / 12.0) remain non-reproduced and are not re-claimed;
+  the claim rests on the preserved harness.
+
+Updated head-to-head total: **9 wins, 2 draws, 0 losses** for
+NX-S.
 
 Aggregation (v2.21, vs Python): the last losing token shape is
 closed — summing all values of a parsed object costs 23 tokens

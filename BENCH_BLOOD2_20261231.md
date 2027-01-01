@@ -142,3 +142,52 @@ in Round 17: `mvals sum` = 23 tokens vs Python `sum(d.values())`
 = 31 on the Round 16 basis (26 on the 2027-01-01 reconstruction
 basis); extract is parity (40 vs 41 / 36). No measured shape
 remains where Python is ahead.
+
+## Addendum (Round 18, 2027-01-01) — text settled on a preserved harness
+
+The text harness is now preserved in the workspace
+(`bench_text/`: sources, build.py, verify.py, run_bench.py,
+README.md) so the measurement can never be lost with /tmp again.
+Task unchanged: append "0123456789" x3000 -> 30,000 chars, result
+verified byte-identical on both sides (sha256). Methodology:
+20,000 internal reps per process, external wall clock / reps,
+warmup + 9 interleaved rounds, median. Builds: NX-S C via
+gcc -O3 -fwrapv, Blood via `blood build --release`.
+
+| bench | NX-S | Blood | winner |
+|---|---|---|---|
+| text build 3000 appends (us/rep) | 3.21 / 3.18 (two runs) | 3.46 / 3.45 | NX-S ~1.08x |
+
+How the gap was closed — a general nxc optimization, found by
+diagnosis, not a bench trick. Pre-change, this same harness read
+NX-S 4.61 vs Blood 3.38. Cost split (in-process): the add path
+was ~78% of a rep (3,716 of 4,787 ns); the rope finish ~22%
+(~1,071 ns); 300 adds of a 100-char chunk (same bytes, same
+finish) cost only 966 ns total, so the finish was never the
+problem. The generated add recomputed `&tail->segs[tail->n - 1]`
+on every call (tail->n load, 24-byte-stride address chain, field
+reloads). The C builder now caches its last segment — a `bs{k}`
+local for escape-promoted builders in the typed emitter, an
+`NxBuilder.last` field for the runtime `nx_builder_add` —
+sound because segments are mutated only through builder adds and
+finish only reads them (promoted builders additionally never
+merge or escape, per the existing escape analysis). Result:
+4.61 -> 3.21 us/rep external (4.50 -> 3.09 in-process).
+
+Regression evidence: full suite 536 PASS (534 + 2 new builder
+cache tests in test_nxc.py), skipped=26 unchanged; fuzzer
+300 (seed 18) + 150 (seed 1818) programs, 0 mismatches; ad-hoc
+VM<->C parity on the cache's edge shapes (600 segments crossing
+the 512-block boundary, finish-then-add, repeated slice,
+contiguity merge, empty chunks, two interleaved builders) all
+match. A -march=native NX-S variant read 4.22 us/rep (slower
+than plain -O3 on this VM — code-layout sensitivity); the
+headline uses each side's standard release configuration.
+
+FINAL scoreboard vs Blood (11 axes), superseding the Round 17
+line: NX-S wins 9 (generation tokens x2, integer speed, text
+append — now on the preserved harness — binary size, build time,
+regex, exception model, capability sandbox), even 2 (float,
+JSON), loss 0. The Round 11 absolute values (11.2 / 12.0) remain
+non-reproduced and are not re-claimed; what is claimed is the
+preserved-harness result above, reproducible from bench_text/.

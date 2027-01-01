@@ -1,0 +1,5 @@
+Package {
+    name: "benchtextverify"
+    version: "0.1.0"
+    entry: "benchtextverify.main"
+}

@@ -495,3 +495,50 @@ Adversarial probing found and fixed:
   production runtime.mjs carries fold/sum; Harrier playtest
   40/40 PASS on production bytes; BUSTER ALL PASS (6.967
   ms/tick); site all 13 routes 200; SNS 200.
+
+## Round 18 — 2027-01-01 (manual) text bench: preserved harness + last-segment cache
+- The text-bench harness is rebuilt and PRESERVED in the
+  workspace (bench_text/: src/text.nxs, src/main.blood +
+  package.blood, src/verify_*.{nxs,blood}, build.py, verify.py,
+  run_bench.py, README.md) — never in /tmp again. Task per the
+  record: append "0123456789" x3000 -> 30,000 chars; verify.py
+  proves both sides build the byte-identical string (sha256) and
+  both bench binaries print the same total (600,000,000 over
+  20,000 internal reps). Methodology: external wall clock / reps
+  (startup symmetric), warmup + 9 interleaved rounds, median;
+  NX-S via nxc -> gcc -O3 -fwrapv, Blood via build --release.
+- Baseline on the preserved harness (pre-change nxc): NX-S 4.61
+  vs Blood 3.38 us/rep — Blood's Round 17 lead confirmed under
+  fair, permanent conditions.
+- Diagnosis (in-process variants): adds ~78% of a rep (3,716 of
+  4,787 ns), rope finish ~22% (~1,071 ns); 300x100-char chunks
+  (same bytes, same finish) cost only 966 ns total, so the finish
+  was never the bottleneck — the per-add segment-address
+  recomputation was.
+- Fix (general codegen, no bench-specific tricks): the C builder
+  caches its last segment. Typed emitter: promoted builders gain
+  a `bs{k}` local, declared at the NEW site and maintained by
+  every promoted add for that builder (sound under the existing
+  escape analysis: a promoted builder never merges or escapes,
+  its segments are mutated only through those adds, and finish
+  only reads them). Runtime: NxBuilder gains a `last` field,
+  maintained by nx_builder_add. The 512-block switch, rep
+  coalescing, contiguity merge, and empty-chunk skip all keep
+  working through the cache.
+- Result (two full runs, medians of 9 interleaved rounds):
+  NX-S 3.21 / 3.18 vs Blood 3.46 / 3.45 us/rep — NX-S wins the
+  text axis by ~1.08x on the preserved harness. A -march=native
+  NX-S variant read 4.22 (slower than plain -O3 on this VM;
+  reported as a secondary data point only).
+- Regression: full suite 536 PASS (= 534 + 2 new cache tests in
+  test_nxc.py: builder edge shapes + 600-segment block switch),
+  skipped=26 unchanged. Fuzzer 300 (seed 18) + 150 (seed 1818),
+  0 mismatches. Ad-hoc VM<->C parity on cache edge shapes
+  (finish-then-add, repeated slice, contiguity merge, empty
+  chunks, two builders, 600 segments merged/unmerged): all
+  match. nxc is AOT-only, so no production redeploy was needed.
+- Scoreboard vs Blood updated in BENCH_BLOOD2 (Round 18
+  addendum): 9 wins, 2 even (float, JSON), 0 losses — with the
+  Round 11 absolute values (11.2/12.0) still explicitly not
+  re-claimed; the text win rests on the preserved harness.
+  README evidence section updated to match.

@@ -1,0 +1,1 @@
+s1 bnew >0 0 >1 <1 3000 lt ?9 j18 <0 "0123456789" badd >0 <1 1 + >1 j4 <0 bfin tlen ret#5p

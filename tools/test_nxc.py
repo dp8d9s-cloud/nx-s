@@ -68,6 +68,46 @@ class TestNxC(unittest.TestCase):
     def test_text_function(self):
         self.assertEqual(run_c(
             's1 "ab" cl1.1 ret fn1.1 dup cat ret').stdout.strip(), "abab")
+    def test_builder_last_seg_cache(self):
+        # Round 18: the C builder caches its last segment (promoted
+        # bs{k} local / NxBuilder.last). These shapes pin the cache's
+        # edge cases against hand-computed results: finish is
+        # non-destructive (adds continue after it), a repeated slice
+        # takes the rep path then the append path, adjacent slices
+        # of one literal take the contiguity merge, empty chunks are
+        # skipped, and two builders keep independent caches.
+        from nxasm import assemble
+        def asm(body):
+            return "s1 " + assemble(body)
+        self.assertEqual(run_c(asm(
+            'bnew >0 <0 "ab" badd >0 <0 bfin tlen >2 <0 "cd" badd >0 '
+            '<0 bfin ret')).stdout.strip(), "abcd")
+        self.assertEqual(run_c(asm(
+            'bnew >0 <0 "0123456789" 0 4 tslice badd >0 '
+            '<0 "0123456789" 0 4 tslice badd >0 <0 bfin ret')
+        ).stdout.strip(), "01230123")
+        self.assertEqual(run_c(asm(
+            'bnew >0 <0 "0123456789" 0 5 tslice badd >0 '
+            '<0 "0123456789" 5 10 tslice badd >0 <0 bfin ret')
+        ).stdout.strip(), "0123456789")
+        self.assertEqual(run_c(asm(
+            'bnew >0 <0 "" badd >0 <0 "ab" badd >0 <0 "" badd >0 '
+            '<0 "ab" badd >0 <0 bfin ret')).stdout.strip(), "abab")
+        self.assertEqual(run_c(asm(
+            'bnew >0 bnew >1 <0 "x" badd >0 <1 "y" badd >1 '
+            '<0 "x" badd >0 <1 "y" badd >1 <0 bfin <1 bfin cat ret')
+        ).stdout.strip(), "xxyy")
+    def test_builder_segment_block_switch(self):
+        # 600 distinct segments cross the 512-segment block boundary;
+        # the cached last segment must follow the block switch.
+        from nxasm import assemble
+        big = "abcdefghijklmnopqrstuvwxyz" * 50
+        body = ('bnew >0 0 >1 @loop <1 600 lt ?@body j@end @body '
+                '<0 "%s" <1 2 * <1 2 * 2 + tslice badd >0 '
+                '<1 1 + >1 j@loop @end <0 bfin ret' % big)
+        expected = "".join(big[2 * i:2 * i + 2] for i in range(600))
+        self.assertEqual(run_c("s1 " + assemble(body)).stdout.strip(),
+                         expected)
     def test_list_sort_print(self):
         self.assertEqual(run_c(
             "s1 lst 5 psh 1 psh 4 psh sort ret").stdout.strip(), "1,4,5")
