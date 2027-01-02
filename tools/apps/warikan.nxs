@@ -1,0 +1,1 @@
+s1 7 30 cap0 val >0 <0 0 get >1 <0 1 get >2 <2 1 lt ?63 <1 0 lt ?63 <1 <2 + 1 - <2 / >3 <3 <2 * >4 <4 <1 - >5 lst "1人あたり " <3 str txt cat " 円" cat psh "集める総額 " <4 str txt cat " 円" cat psh "余り " <5 str txt cat " 円" cat psh ret lst "金額は0以上、人数は1以上で入力してください" psh ret#4a

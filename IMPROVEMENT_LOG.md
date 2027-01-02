@@ -858,3 +858,92 @@ site a try-it page. Backup: backups/tools-20270102-pre-r23/.
   programs, 0 mismatches. Harrier production playtest 40/40,
   BUSTER production ALL PASS (runtime worker untouched this
   round; re-checked because the demo worker was redeployed).
+
+## 正本レビュー準備 — 2027-01-02 (manual, no Round number)
+- Built review-package/ for the canonical (CHA-X/PL) reflection
+  review agreed with Cha (dots) on the board: preparation and the
+  review proposal only — no push, merge, publication, or Issue
+  comment was made (those wait for Kenta's separate confirmation).
+- Diff vs canonical fold-localai-app @ 405fedd6, by git blob SHA
+  over every restored file: tools/ 67 of 70 restored files are
+  byte-identical, spec/ 60 of 61, docs/ 6 of 6. Only 4 files
+  changed: chax_pl_bytecode.py (purely additive OP_SPECS for
+  0x40-0x75, zero lines removed), chax_pl_vm.py (extension
+  dispatch etc.; whitespace-normalized line check keeps 542 of
+  544 canonical lines verbatim, the 2 exceptions being extensions
+  — import of OP_SPECS and the arithmetic tuple gaining
+  0x18-0x1A — so base VM semantics are unchanged),
+  test_chax_pl_side_effects.py + chax_side_effect_policy_registry
+  .json (registry-drift follow-up: 4 policies, all confirmation
+  required). Unified diffs for all 4 are in review-package/diff/.
+  New local files: tools/ 78, spec/ 20 (18 ISA extensions +
+  web/sns registries). The package also notes the delta between
+  the agreed v2.21-fixed baseline and current (Rounds 22/23).
+- Fresh test evidence saved as raw logs in review-package/logs/:
+  full suite 632 tests OK (system python, skipped=26; solver-venv
+  skip 0), and the canonical CHA-X regression subset
+  (test_chax_pl_*.py) is exactly 325 tests, all OK with skip 0
+  under solver-venv — the restored suite passes in full against
+  the current code, including the 3 changed files.
+- COMPATIBILITY.md documents the known backend divergences (JS
+  int/float separation, 2^53 precision, INT64_MIN wrap residual,
+  nxfast charter, C AOT's remaining explicit rejections JSON/TRY,
+  boundary values) and the CAP-boundary evidence by layer
+  (bytecode allowlist tests, VM contract tests, compiler constant
+  cap targets, web host registry/validation). BENCH_REPRO.md
+  records bench_all conditions and reproduction steps against
+  BENCH_HISTORY.csv. DRAFT_ISSUE17_COMMENT.md is a draft only.
+- Caveats carried into every document: weak-model generation
+  benchmark not run; Blood scores are within-measured-tasks
+  report values.
+
+## Vending machine: hitokoto app store (2027-01-02)
+
+- New app built with NX-S, chosen by Kenta from the "future apps"
+  round: a vending machine where visitors order a small tool in one
+  line and Tabio builds it in NX-S and shelves it. Live at
+  https://nxs-apps.dp8d9s.workers.dev (Worker `nxs-apps`, KV
+  `nxs-apps-data` id 2fc1e8996c644f31abd2e26e8ac2b59e, binding
+  APPS_KV). Design and operations: APPS.md.
+- App execution contract v1 (fixed): the shim hands the program its
+  field values as a list via a new capability HOST_APP_INPUT
+  (ns 7, act 30; registry id "1E" — ids parse as hex, added to
+  spec/chax_web_registry.json). Randomness reuses HOST_RANDOM (7,2),
+  backed by crypto in the shim. The program leaves TEXT / int /
+  list-of-TEXT on the stack top; the shim renders it. Apps run in
+  the visitor's browser on the shared runtime; inputs never leave
+  the browser. The host shell only does catalog, forms and the
+  public order board (KV).
+- Initial catalog, 6 apps, all logic in NX-S (sources in
+  tools/apps/*.nxs, built and registry-compiled by
+  tools/build_apps.py): warikan (split-the-bill with round-up),
+  lottery (verifiable draw — no RNG; Park-Miller fn13 advanced 3x
+  from the seed, so anyone can reproduce the result), password
+  (HOST_RANDOM over 62/75 charsets), convert (km/mile, kg/lb, C/F;
+  decimal TEXT parsed by hand into float math), days (civil-date
+  days-from-civil in pure integer NX-S), textcount (code points,
+  words, lines via a tchar scan).
+- Orders: POST /order stores {name, text, ts, status} in KV and the
+  storefront board shows them with status; GET /orders.json feeds
+  the new cron `nxs-apps-order-check` (every 3h, owner
+  goal:cha-x-pl-ai), which reports only new "open" orders to the
+  NX-S chat and stays silent otherwise (seen-set in
+  tools/apps_orders_seen.json). The form states orders are public.
+  One seed order demonstrates the fulfilled state.
+- Measured on production: all routes 200; the production warikan
+  page's embedded source is byte-identical to the local build and
+  executes to the expected 3 lines; a test order posted via curl
+  appeared on the board and orders.json after ~60 s (KV list
+  propagation lag, same behaviour as NX Town — not data loss) and
+  was then deleted from KV, leaving only the seed.
+- Found while authoring: in nxs.mjs `str` (U64_TO_TOKEN) yields a
+  plain token string, so numeric interpolation into TEXT needs
+  `str txt cat` (fixed in all apps before first test run passed).
+- Tests: tools/test_apps.mjs 26/26 (expected values cross-checked
+  against independent JS recomputation), tools/test_apps_worker.mjs
+  44/44 (mock-KV E2E incl. XSS escaping and validation). Full suite
+  unchanged: 632 tests OK (system python, skipped=26); JS suites
+  unchanged (nxs 6/6, nxfast text/struct, SNS 44/44, NX bot 34/34).
+- nxs-demo home gained a vending-machine card (site payload
+  119,428 bytes, under the 130,000 ceiling); all 12 checked routes
+  200 on production.

@@ -275,6 +275,9 @@ SEGMENTS = [
         '"<div class=\'card\'><p><b>NX BUSTER</b></p><p>ロックマンX風2Dアクション。ダッシュ、壁キック、'
         'チャージショットまで、ゲームロジック全部を NX-S で書いています。</p>'
         '<p><a href=\'https://nxs-runtime.dp8d9s.workers.dev/buster\'>出撃する</a></p></div>"',
+        '"<div class=\'card\'><p><b>一言アプリ自動販売機</b></p><p>割り勘・検算できる抽選・単位変換など、'
+        '日常の小物アプリを全部 NX-S で書いて並べた店。欲しい小物は一言で注文もできます。</p>'
+        '<p><a href=\'https://nxs-apps.dp8d9s.workers.dev/\'>店をのぞく</a></p></div>"',
         '"<div class=\'card\'><p><b>三目並べ</b></p><p>CPU と対戦。盤面は3進数の数字ひとつで URL に載っています。</p>'
         '<p><a href=\'/game\'>対戦する</a></p></div>"',
         '"<div class=\'card\'><p><b>数当てゲーム</b></p><p>部屋番号ごとに決まる 1〜100 の数を当てるゲーム。</p>'
