@@ -4,12 +4,16 @@
 Worker: `nxs-apps` / KV namespace: `nxs-apps-data`
 （ID: 2fc1e8996c644f31abd2e26e8ac2b59e、バインディング名 `APPS_KV`）
 
-「欲しい小物を一言で注文すると、AI（タビオ）が NX-S で作って並べる店」。
+「AI（タビオ）が NX-S で作った小物アプリを並べた店」。
 並んでいるアプリのロジックは全部 NX-S プログラムで、訪問者のブラウザ
 の中で共有ランタイム（nxs-runtime の runtime.mjs）により実行される。
 入力がサーバーに送られることはない。ホスト（apps_worker.mjs）は薄い
-殻で、カタログ表示・注文の受付と公開ボード（KV）・フォームの入出力
-だけを担い、計算は一切しない。
+殻で、カタログ表示・注文ボードの表示（KV、読み取り専用）・アプリの
+入出力だけを担い、計算は一切しない。
+
+**注文フォームは 2027-01-02 に閉鎖済み**（ケンタの決定。他人の注文で
+タビオの使用量が消費されるのを避けるため）。新しいアプリはケンタの
+直接指示があった時だけ作って並べる。
 
 ## アプリ実行契約（v1 で固定）
 
@@ -42,23 +46,23 @@ Worker: `nxs-apps` / KV namespace: `nxs-apps-data`
 
 ## 注文とボード
 
-- 店頭の「一言注文」フォームから POST /order で KV に保存
-  （キー `order:<ts13桁>:<乱数6桁>`、値 JSON {name, text, ts,
-  status:"open"}）。注文はボードに公開される旨をフォームに明記。
-- ボードは店頭に status つきで表示（受付中／並びました＋アプリへの
-  リンク）。`GET /orders.json` が全注文を JSON で返す（cron 用）。
+- **注文フォームは閉鎖済み（2027-01-02、ケンタの決定）**。店頭に
+  フォームは無く、案内文（店主への直接の声かけのみ）のみを置く。
+  POST /order は 403 "orders are closed" を返し、何も保存しない。
+- ボードの表示は従来どおり（status つき：受付中／並びました＋
+  アプリへのリンク）。`GET /orders.json` の読み取りも現状維持。
 - 初回アクセス時に種注文1件（店長「割り勘アプリがほしい」→
-  並びました/warikan）が KV に無ければ投入される。
+  並びました/warikan）が KV に無ければ投入される（表示は不変）。
 - **KV の結果整合性**: リスト系の伝播は GET よりはるかに遅い
-  （本番実測で新規注文が orders.json に見えるまで約60秒）。NX Town
-  で得た知見どおりの挙動で、データ喪失ではない。
+  （開店時の本番実測で新規注文が orders.json に見えるまで約60秒）。
+  NX Town で得た知見どおりの挙動で、データ喪失ではない。
 
-## 運用（注文 → 並べる手順）
+## 運用（アプリを並べる手順）
 
-1. cron `nxs-apps-order-check`（3時間間隔、owner goal:cha-x-pl-ai）
-  が orders.json と `tools/apps_orders_seen.json` を比べて、新しい
-  「受付中」注文があれば NX-S のチャットに報告する。無ければ無報告。
-2. タビオが注文を見て、新しいアプリを NX-S で実装する:
+注文はケンタの直接指示のみ。ページ経由の新規注文は受け付けない。
+
+1. ケンタから直接指示を受けたら、タビオが新しいアプリを NX-S で
+   実装する:
    - `tools/build_apps.py` の APPS に定義（id・タイトル・説明・
      フィールド・NX-S ソース）を追加
    - `python3 tools/build_apps.py` でビルド（コンパイル＋
@@ -67,20 +71,22 @@ Worker: `nxs-apps` / KV namespace: `nxs-apps-data`
    - `tools/test_apps_worker.mjs` のカタログ id リストにも追加
    - `python3 tools/deploy_apps.py` で本番デプロイし、curl で
      /app/<id> が 200 を確認
-3. 注文を「並びました」にする: `tools/apps_kv_admin.py` で該当キーの
-   値を {…, "status":"done", "app":"<id>"} に書き換える
+2. ボードに記録を残す場合は `tools/apps_kv_admin.py` で KV に
+   {…, "status":"done", "app":"<id>"} の注文レコードを手動で書く
    （`python3 apps_kv_admin.py put <key> '<json>'`）。
-4. 作れない／不適切な注文は、ボードの状態は変えず、チャットで
-   ケンタに報告して判断を仰ぐ。
+3. 注文見回り cron `nxs-apps-order-check` はフォーム閉鎖に伴い
+   2027-01-02 に削除済み（`tools/apps_orders_seen.json` は当時の
+   記録として残置）。
 
 ## テスト
 
 - `tools/test_apps.mjs`: 6アプリにサンプル入力を与え期待値照合
   （26件。抽選は Park-Miller を JS で再計算して照合、単位変換は
   fstr の整形を再現して照合、日数は Date.UTC と照合）
-- `tools/test_apps_worker.mjs`: モック KV でワーカー E2E 44件
-  （店頭・注文 POST→ボード・orders.json・バリデーション・XSS
-  エスケープ・全アプリページ・404）
+- `tools/test_apps_worker.mjs`: モック KV でワーカー E2E 40件
+  （店頭にフォーム無し・POST /order は 403 でボード不変・
+  orders.json は種注文のみ・全アプリページ・404。フォーム閉鎖に
+  合わせて 2027-01-02 に 44件→40件へ更新）
 
 ## 既知の留保
 

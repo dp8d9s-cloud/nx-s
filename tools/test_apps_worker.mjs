@@ -1,6 +1,8 @@
 // Local E2E for the vending machine: drives the built apps_worker.mjs
-// with a mock KV through the storefront / order / board / app-page
-// flow. Run: node test_apps_worker.mjs
+// with a mock KV through the storefront / board / app-page flow.
+// The order form was closed on 2027-01-02, so POST /order must be
+// rejected and nothing new may reach the board.
+// Run: node test_apps_worker.mjs
 import worker from "./apps_worker.mjs";
 
 const store = new Map();
@@ -45,48 +47,45 @@ async function req(method, path, form) {
                     "days", "textcount"]) {
     check("home links /app/" + id, r.body.includes("/app/" + id));
   }
-  check("home warns orders are public", r.body.includes("公開されます"));
+  check("home has no order form",
+    !r.body.includes("<form") && !r.body.includes("action='/order'"));
+  check("home shows direct-contact note", r.body.includes("直接の声かけ"));
   check("home shows seed order", r.body.includes("割り勘アプリがほしい"));
   check("home shows seed as done", r.body.includes("並びました"));
 }
 
-// order flow: POST -> 303 -> board + orders.json
+// order form closed (2027-01-02): POST is rejected, nothing is stored
 {
   const r = await req("POST", "/order",
     { name: "テスト太郎", text: "BMIを計算するやつ" });
-  check("POST /order 303", r.status === 303, r.status);
-  check("redirect to board", r.loc === "/#board", r.loc);
+  check("POST /order rejected 403", r.status === 403, r.status);
   const home = await req("GET", "/");
-  check("board shows order", home.body.includes("BMIを計算するやつ"));
-  check("board shows name", home.body.includes("テスト太郎"));
-  check("board shows open badge", home.body.includes("受付中"));
+  check("board does not show rejected order",
+    !home.body.includes("BMIを計算するやつ"));
   const j = await req("GET", "/orders.json");
   check("orders.json 200", j.status === 200, j.status);
   const orders = JSON.parse(j.body);
-  const mine = orders.find((o) => o.text === "BMIを計算するやつ");
-  check("orders.json has the order", !!mine);
-  check("orders.json status open", mine && mine.status === "open");
-  check("orders.json has seed done",
-    orders.some((o) => o.status === "done" && o.app === "warikan"));
+  check("orders.json has only the seed done",
+    orders.length === 1 && orders[0].status === "done" &&
+    orders[0].app === "warikan");
 }
 
-// order validation
+// any POST /order is rejected, whatever the content
 {
   const r = await req("POST", "/order", { name: "x", text: "" });
-  check("empty order rejected", r.status === 400, r.status);
+  check("empty order rejected", r.status === 403, r.status);
   const r2 = await req("POST", "/order",
     { name: "x", text: "あ".repeat(201) });
-  check("overlong order rejected", r2.status === 400, r2.status);
+  check("overlong order rejected", r2.status === 403, r2.status);
 }
 
-// XSS: order text is escaped on the board
+// a rejected order never reaches the board (no stored XSS surface)
 {
   await req("POST", "/order",
     { name: "<b>evil</b>", text: "<script>alert(1)</script>" });
   const home = await req("GET", "/");
-  check("order text escaped",
-    !home.body.includes("<script>alert(1)</script>") &&
-    home.body.includes("&lt;script&gt;"));
+  check("rejected order not on board",
+    !home.body.includes("alert(1)") && !home.body.includes("evil"));
 }
 
 // app pages

@@ -947,3 +947,31 @@ site a try-it page. Backup: backups/tools-20270102-pre-r23/.
 - nxs-demo home gained a vending-machine card (site payload
   119,428 bytes, under the 130,000 ceiling); all 12 checked routes
   200 on production.
+
+## Vending machine: order form closed (2027-01-02)
+
+- Owner decision (Kenta): close the public order form so strangers'
+  orders cannot consume Tabio's usage. Implemented the same day.
+- Storefront: the order form is gone; in its place a short note says
+  new apps are added only when the owner (Tabio) is asked directly.
+  The tagline no longer promises ordering. The board still renders
+  past orders (the seed order shows as before).
+- POST /order now returns 403 "orders are closed" and stores
+  nothing. GET / and GET /orders.json are unchanged (read-only).
+- Catalog untouched: all six apps still run. Production checks:
+  home 200 with zero <form> elements and the direct-contact note;
+  POST /order -> 403; orders.json returns only the seed; all six
+  /app/<id> pages 200; the production warikan page's embedded source
+  is byte-identical to the local build and executes to the same
+  three lines (1人あたり 3334 円 / 集める総額 10002 円 / 余り 2 円).
+- nxs-demo home card reworded ("欲しい小物は一言で注文もできます"
+  -> "新しい小物は店主への声かけで増えます") and the site was
+  redeployed (payload 119,430 bytes); production home shows the new
+  wording and zero occurrences of the old one.
+- Cron `nxs-apps-order-check` removed (verified absent from
+  cron.list; `nxs-health-check` and `nxbot-board-check` untouched).
+- Tests updated to the closed spec: tools/test_apps_worker.mjs
+  44 -> 40 checks (no form on the storefront, POST rejected with
+  403, board unchanged, orders.json holds only the seed), all PASS.
+  tools/test_apps.mjs still 26/26. Full suite unchanged: 632 tests
+  OK (system python, skipped=26).
