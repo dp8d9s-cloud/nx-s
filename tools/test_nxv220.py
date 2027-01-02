@@ -1,4 +1,5 @@
-"""v2.20 MAP_VALUES / MAP_KEYS tests across VM / JS (+ C rejection)."""
+"""v2.20 MAP_VALUES / MAP_KEYS tests across VM / JS / C.
+(The C backend rejected these until Round 23; it now matches.)"""
 import json
 import os
 import subprocess
@@ -21,6 +22,19 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 def run_vm(src):
     pkg = compile_nxs_package(with_checksum(src), registry_path=REG)
     return ChaXReferenceVm().execute_package_bytes(pkg).return_value
+
+
+def run_c(src):
+    c = transpile(with_checksum(src))
+    with tempfile.TemporaryDirectory() as d:
+        cpath, exe = os.path.join(d, "p.c"), os.path.join(d, "p")
+        open(cpath, "w").write(c)
+        subprocess.run(["gcc", "-O2", "-fwrapv", "-o", exe, cpath, "-lm"],
+                       check=True, capture_output=True)
+        r = subprocess.run([exe], capture_output=True, text=True,
+                           timeout=20)
+        assert r.returncode == 0, (src, r.stderr)
+        return r.stdout.strip()
 
 
 def run_js(src):
@@ -116,9 +130,12 @@ class TestMapBulk(unittest.TestCase):
         self.assertEqual(run_vm(src), 12)
         self.assertEqual(run_js(src), ("ok", 12))
 
-    def test_c_backend_rejects(self):
-        with self.assertRaises(NxError):
-            transpile(with_checksum(BUILD + " mvals ret"))
+    def test_c_backend_matches(self):
+        # Round 23: the C AOT covers MAP_VALUES / MAP_KEYS; an int
+        # list prints comma-joined, matching the VM's values.
+        self.assertEqual(run_c(BUILD + " mvals ret"), "10,20,30")
+        self.assertEqual(run_c(BUILD + " mvals sum ret"), "60")
+        self.assertEqual(run_c(BUILD + " mkeys len ret"), "3")
 
 
 if __name__ == "__main__":

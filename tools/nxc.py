@@ -38,6 +38,12 @@ _SUPPORTED = {
     "TEXT_TO_U64",
     "LIST_NEW", "LIST_PUSH", "LIST_GET", "LIST_LEN", "LIST_SORT",
     "LIST_SET",
+    # v2.1/v2.8/v2.20 maps (Round 23)
+    "MAP_NEW", "MAP_SET", "MAP_GET", "MAP_HAS", "MAP_LEN", "MAP_DEL",
+    "MAP_VALUES", "MAP_KEYS",
+    # v2.11 text sort, v2.13 indirect call, v2.14 regex,
+    # v2.21 fold + list sum (Round 23)
+    "TEXT_SORT", "CALL_IND", "TEXT_REGEX_FIND", "FOLD", "LIST_SUM",
     # v2.8
     "I64_NE", "I64_LE", "I64_NOT", "I64_AND", "I64_OR", "I64_XOR",
     "I64_SHL", "I64_SHR", "TEXT_FIND", "LIST_POP", "LIST_REV",
@@ -57,7 +63,8 @@ for _n in ("U64_CONST", "I64_ADD", "I64_SUB", "I64_MUL", "I64_DIV",
            "TEXT_TO_U64", "TEXT_EQ", "LIST_LEN",
            "I64_NE", "I64_LE", "I64_NOT", "I64_AND", "I64_OR",
            "I64_XOR", "I64_SHL", "I64_SHR", "TEXT_FIND",
-           "F64_LT", "F64_EQ", "F64_TO_I64"):
+           "F64_LT", "F64_EQ", "F64_TO_I64",
+           "MAP_HAS", "MAP_LEN", "LIST_SUM", "TEXT_REGEX_FIND"):
     _TAG[_n] = 0
 for _n in ("LOAD_TEXT", "LOAD_CONST", "TEXT_CONCAT", "TEXT_SLICE",
            "TEXT_ESCAPE_HTML", "U64_TO_TOKEN", "F64_TO_TEXT",
@@ -66,13 +73,16 @@ for _n in ("LOAD_TEXT", "LOAD_CONST", "TEXT_CONCAT", "TEXT_SLICE",
 for _n in ("F64_CONST", "F64_ADD", "F64_SUB", "F64_MUL", "F64_DIV",
            "I64_TO_F64", "F64_SQRT"):
     _TAG[_n] = 3
-for _n in ("LIST_NEW", "LIST_SORT", "LIST_REV", "TEXT_SPLIT"):
+for _n in ("LIST_NEW", "LIST_SORT", "LIST_REV", "TEXT_SPLIT",
+           "TEXT_SORT", "MAP_VALUES", "MAP_KEYS"):
     _TAG[_n] = 2
 
 _INT, _TEXT, _LIST, _UNK, _BAD = "int", "text", "list", "?", "!"
 _BUILDER = "builder"
 _FLOAT = "float"
+_MAP = "map"
 _TAG["TEXT_BUILDER_NEW"] = 4
+_TAG["MAP_NEW"] = 5
 
 _C_TYPE = {_INT: "int64_t", _TEXT: "NxStr *", _LIST: "NxList *"}
 
@@ -90,8 +100,11 @@ static int nx_depth = 1;  /* call depth, main = 1 (VM parity: >64 traps) */
 typedef struct { int64_t len; int64_t cps; const char *data; } NxStr;
 typedef struct NxListS NxList;
 typedef struct NxBuilderS NxBuilder;
-typedef struct { int64_t tag; int64_t i; double f; NxStr *s; NxList *l; NxBuilder *b; } NxVal;
+typedef struct NxMapS NxMap;
+typedef struct { int64_t tag; int64_t i; double f; NxStr *s; NxList *l; NxBuilder *b; NxMap *m; } NxVal;
 struct NxListS { int64_t len, cap; NxVal *data; };
+typedef struct { NxVal key; NxVal val; } NxMapEntry;
+struct NxMapS { int64_t len, cap; NxMapEntry *data; };
 typedef struct NxSegS { const char *data; int64_t len; int64_t rep; } NxSeg;
 typedef struct NxSegBlockS NxSegBlock;
 struct NxSegBlockS { NxSegBlock *next; int64_t n; NxSeg segs[512]; };
@@ -426,6 +439,614 @@ static NxList *nx_list_sorted(NxList *l) {
     qsort(s->data, (size_t)s->len, sizeof(NxVal), nx_cmp);
     return s;
 }
+/* ---- v2.21 LIST_SUM: int elements only, wraps in i64 (the VM's
+   Python ints are unbounded; wrap is the documented residual). */
+static int64_t nx_list_sum(NxVal lv) {
+    if (lv.tag != 2) nx_trap(0x75);
+    uint64_t total = 0;
+    for (int64_t i = 0; i < lv.l->len; i++) {
+        if (lv.l->data[i].tag != 0) nx_trap(0x75);
+        total += (uint64_t)lv.l->data[i].i;
+    }
+    return (int64_t)total;
+}
+/* ---- v2.11 TEXT_SORT: TEXT elements only. UTF-8 byte order is
+   code-point order, so a (memcmp, length) compare reproduces the
+   VM's Python str sort exactly. */
+static int nx_tcmp(const void *x, const void *y) {
+    const NxStr *a = ((const NxVal *)x)->s;
+    const NxStr *b = ((const NxVal *)y)->s;
+    int64_t n = a->len < b->len ? a->len : b->len;
+    int c = n ? memcmp(a->data, b->data, (size_t)n) : 0;
+    if (c) return c;
+    return (a->len > b->len) - (a->len < b->len);
+}
+static NxList *nx_text_sorted(NxVal lv) {
+    if (lv.tag != 2) nx_trap(0x69);
+    for (int64_t i = 0; i < lv.l->len; i++)
+        if (lv.l->data[i].tag != 1) nx_trap(0x69);
+    NxList *s = nx_list_new();
+    for (int64_t i = 0; i < lv.l->len; i++) nx_list_push(s, lv.l->data[i]);
+    qsort(s->data, (size_t)s->len, sizeof(NxVal), nx_tcmp);
+    return s;
+}
+/* ---- maps (v2.1/v2.8/v2.20): insertion-ordered entry array with
+   linear search (the 4096-entry cap bounds the scan). Key equality
+   mirrors the Python dict: ints by value, texts by content, and an
+   integral float matches the equal int key (1.0 in {1: ...} is
+   True in the VM). Stored keys are int or TEXT only; TEXT keys
+   must be SAFE_TOKEN-shaped on write, exactly as the VM requires. */
+static NxMap *nx_map_new(void) {
+    NxMap *m = nx_alloc(sizeof(NxMap));
+    m->len = 0; m->cap = 8;
+    m->data = malloc(8 * sizeof(NxMapEntry));
+    if (!m->data) nx_trap(250);
+    return m;
+}
+static int nx_safe_token(const NxStr *s) {
+    if (s->len < 1 || s->len > 48) return 0;
+    for (int64_t i = 0; i < s->len; i++) {
+        char c = s->data[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+              || (c >= '0' && c <= '9') || c == '-' || c == '.'
+              || c == '_' || c == ':' || c == '+'))
+            return 0;
+    }
+    return 1;
+}
+static int64_t nx_map_find(NxMap *m, NxVal key) {
+    int64_t ikey = 0, have_i = 0;
+    if (key.tag == 0) { ikey = key.i; have_i = 1; }
+    else if (key.tag == 3 && isfinite(key.f)
+             && key.f >= -9223372036854775808.0
+             && key.f < 9223372036854775808.0
+             && key.f == (double)(int64_t)key.f) {
+        ikey = (int64_t)key.f; have_i = 1;
+    }
+    for (int64_t i = 0; i < m->len; i++) {
+        NxVal k = m->data[i].key;
+        if (have_i && k.tag == 0 && k.i == ikey) return i;
+        if (key.tag == 1 && k.tag == 1 && k.s->len == key.s->len
+            && (key.s->len == 0
+                || memcmp(k.s->data, key.s->data,
+                          (size_t)key.s->len) == 0))
+            return i;
+    }
+    return -1;
+}
+static NxMap *nx_as_map(NxVal v, int code) {
+    if (v.tag != 5) nx_trap(code);
+    return v.m;
+}
+static void nx_map_set(NxVal mv, NxVal key, NxVal val) {
+    NxMap *m = nx_as_map(mv, 0x45);
+    if (key.tag == 1) { if (!nx_safe_token(key.s)) nx_trap(0x45); }
+    else if (key.tag != 0) nx_trap(0x45);
+    int64_t idx = nx_map_find(m, key);
+    if (idx >= 0) { m->data[idx].val = val; return; }
+    if (m->len >= 4096) nx_trap(0x45);
+    if (m->len == m->cap) {
+        m->cap *= 2;
+        m->data = realloc(m->data,
+                          (size_t)m->cap * sizeof(NxMapEntry));
+        if (!m->data) nx_trap(250);
+    }
+    m->data[m->len].key = key;
+    m->data[m->len].val = val;
+    m->len++;
+}
+static NxVal nx_map_get(NxVal mv, NxVal key) {
+    NxMap *m = nx_as_map(mv, 0x46);
+    int64_t idx = nx_map_find(m, key);
+    if (idx < 0) nx_trap(0x46);
+    return m->data[idx].val;
+}
+static int64_t nx_map_has(NxVal mv, NxVal key) {
+    return nx_map_find(nx_as_map(mv, 0x47), key) >= 0;
+}
+static int64_t nx_map_len(NxVal mv) {
+    return nx_as_map(mv, 0x5A)->len;
+}
+static void nx_map_del(NxVal mv, NxVal key) {
+    NxMap *m = nx_as_map(mv, 0x5B);
+    int64_t idx = nx_map_find(m, key);
+    if (idx < 0) nx_trap(0x5B);
+    memmove(&m->data[idx], &m->data[idx + 1],
+            (size_t)(m->len - idx - 1) * sizeof(NxMapEntry));
+    m->len--;
+}
+static NxList *nx_map_values(NxVal mv) {
+    NxMap *m = nx_as_map(mv, 0x72);
+    NxList *l = nx_list_new();
+    for (int64_t i = 0; i < m->len; i++) nx_list_push(l, m->data[i].val);
+    return l;
+}
+static NxList *nx_map_keys(NxVal mv) {
+    NxMap *m = nx_as_map(mv, 0x73);
+    NxList *l = nx_list_new();
+    for (int64_t i = 0; i < m->len; i++) nx_list_push(l, m->data[i].key);
+    return l;
+}
+/* ---- v2.14 regex (nxregex.py port): Thompson NFA simulation,
+   O(text x states), no backtracking, so ReDoS is impossible by
+   construction. The parser, the {n,m} expansion and the leftmost
+   search replicate the Python engine exactly; anything outside
+   the supported subset traps (0x6D), never silently mis-matches. */
+typedef struct RxPredS {
+    int64_t nranges, nchars, nclasses;
+    int32_t *ranges;   /* (lo, hi) code-point pairs */
+    int32_t *chars;
+    int8_t *cls_name;  /* 'd' / 'w' / 's' */
+    int8_t *cls_neg;
+    int negated;
+} RxPred;
+typedef struct RxNodeS RxNode;
+struct RxNodeS {
+    int kind;          /* 0 pred, 1 bol, 2 eol, 3 seq, 4 alt,
+                          5 star, 6 plus, 7 opt */
+    RxPred *pred;
+    RxNode **kids;
+    int64_t nkids;
+};
+typedef struct { int op; RxPred *pred; int64_t a, b; } RxInst;
+/* op: 0 char (a = next), 1 split (a, b), 2 jmp (a = next),
+   3 bol (a = next), 4 eol (a = next), 5 match */
+static int32_t *nx_cps(const NxStr *s, int64_t *out_n) {
+    int32_t *cps = nx_alloc(sizeof(int32_t)
+                            * (size_t)(s->cps > 0 ? s->cps : 1));
+    int64_t n = 0;
+    for (int64_t i = 0; i < s->len; ) {
+        unsigned char c = (unsigned char)s->data[i];
+        if (c < 0x80) { cps[n++] = c; i += 1; continue; }
+        int extra = (c >= 0xF0) ? 3 : (c >= 0xE0) ? 2 : 1;
+        int32_t cp = c & (0x7F >> (extra + 1));
+        for (int k = 1; k <= extra && i + k < s->len; k++)
+            cp = (cp << 6) | ((unsigned char)s->data[i + k] & 0x3F);
+        cps[n++] = cp;
+        i += extra + 1;
+    }
+    *out_n = n;
+    return cps;
+}
+static RxPred *rx_pred_new(int64_t cap) {
+    RxPred *p = nx_alloc(sizeof(RxPred));
+    p->nranges = 0; p->nchars = 0; p->nclasses = 0;
+    p->ranges = nx_alloc(sizeof(int32_t) * 2
+                         * (size_t)(cap > 0 ? cap : 1));
+    p->chars = nx_alloc(sizeof(int32_t) * (size_t)(cap > 0 ? cap : 1));
+    p->cls_name = nx_alloc(sizeof(int8_t) * (size_t)(cap > 0 ? cap : 1));
+    p->cls_neg = nx_alloc(sizeof(int8_t) * (size_t)(cap > 0 ? cap : 1));
+    p->negated = 0;
+    return p;
+}
+static RxNode *rx_node_new(int kind, int64_t cap) {
+    RxNode *nd = nx_alloc(sizeof(RxNode));
+    nd->kind = kind; nd->pred = NULL; nd->nkids = 0;
+    nd->kids = nx_alloc(sizeof(RxNode *) * (size_t)(cap > 0 ? cap : 1));
+    return nd;
+}
+static RxNode *rx_pred_node(RxPred *p) {
+    RxNode *nd = rx_node_new(0, 0);
+    nd->pred = p;
+    return nd;
+}
+static RxNode *rx_char_node(int32_t ch) {
+    RxPred *p = rx_pred_new(1);
+    p->chars[p->nchars++] = ch;
+    p->nranges = -1;  /* marker: exact-char predicate */
+    RxNode *nd = rx_node_new(0, 0);
+    nd->pred = p;
+    return nd;
+}
+typedef struct { const int32_t *s; int64_t n; int64_t i; } RxParser;
+static int32_t rx_peek(RxParser *p) {
+    return p->i < p->n ? p->s[p->i] : -1;
+}
+static RxNode *rx_parse_alt(RxParser *p);
+/* escape in a non-class context -> predicate node */
+static RxNode *rx_escape_pred(RxParser *p) {
+    if (p->i >= p->n) nx_trap(0x6D);
+    int32_t ch = p->s[p->i++];
+    if (ch == 'd' || ch == 'w' || ch == 's'
+        || ch == 'D' || ch == 'W' || ch == 'S') {
+        RxPred *pr = rx_pred_new(1);
+        pr->cls_name[0] = (int8_t)(ch | 0x20);
+        pr->cls_neg[0] = (ch >= 'A' && ch <= 'Z') ? 1 : 0;
+        pr->nclasses = 1;
+        return rx_pred_node(pr);
+    }
+    int32_t lit = ch == 'n' ? '\n' : ch == 't' ? '\t'
+                : ch == 'r' ? '\r' : ch;
+    return rx_char_node(lit);
+}
+/* escape inside [...]: returns 0 = class ref (name/neg set),
+   1 = literal char (*ch set) */
+static int rx_escape_class(RxParser *p, int8_t *name, int8_t *neg,
+                           int32_t *ch) {
+    if (p->i >= p->n) nx_trap(0x6D);
+    int32_t c = p->s[p->i++];
+    if (c == 'd' || c == 'w' || c == 's'
+        || c == 'D' || c == 'W' || c == 'S') {
+        *name = (int8_t)(c | 0x20);
+        *neg = (c >= 'A' && c <= 'Z') ? 1 : 0;
+        return 0;
+    }
+    *ch = c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c;
+    return 1;
+}
+static RxPred *rx_parse_class(RxParser *p) {
+    /* p->s[p->i] == '[' on entry */
+    p->i++;
+    RxPred *pr = rx_pred_new(p->n + 1);
+    if (rx_peek(p) == '^') { pr->negated = 1; p->i++; }
+    int first = 1;
+    for (;;) {
+        if (p->i >= p->n) nx_trap(0x6D);
+        if (p->s[p->i] == ']' && !first) { p->i++; break; }
+        first = 0;
+        int32_t lo;
+        if (p->s[p->i] == '\\') {
+            int8_t nm, ng; int32_t ec;
+            p->i++;
+            if (rx_escape_class(p, &nm, &ng, &ec) == 0) {
+                pr->cls_name[pr->nclasses] = nm;
+                pr->cls_neg[pr->nclasses] = ng;
+                pr->nclasses++;
+                continue;
+            }
+            lo = ec;
+        } else {
+            lo = p->s[p->i++];
+        }
+        if (rx_peek(p) == '-' && p->i + 1 < p->n
+            && p->s[p->i + 1] != ']') {
+            p->i++;
+            int32_t hi = p->s[p->i];
+            if (hi == '\\') {
+                int8_t nm, ng; int32_t ec;
+                p->i++;
+                if (rx_escape_class(p, &nm, &ng, &ec) != 1)
+                    nx_trap(0x6D);
+                hi = ec;
+            } else {
+                p->i++;
+            }
+            if (hi < lo) nx_trap(0x6D);
+            pr->ranges[2 * pr->nranges] = lo;
+            pr->ranges[2 * pr->nranges + 1] = hi;
+            pr->nranges++;
+        } else {
+            pr->chars[pr->nchars++] = lo;
+        }
+    }
+    return pr;
+}
+static RxNode *rx_parse_atom(RxParser *p) {
+    int32_t ch = p->s[p->i];
+    if (ch == '(') {
+        p->i++;
+        RxNode *nd = rx_parse_alt(p);
+        if (rx_peek(p) != ')') nx_trap(0x6D);
+        p->i++;
+        return nd;
+    }
+    if (ch == '[') return rx_pred_node(rx_parse_class(p));
+    if (ch == '.') {
+        p->i++;
+        RxPred *pr = rx_pred_new(1);
+        pr->negated = 1;
+        return rx_pred_node(pr);
+    }
+    if (ch == '^') { p->i++; return rx_node_new(1, 0); }
+    if (ch == '$') { p->i++; return rx_node_new(2, 0); }
+    if (ch == '\\') { p->i++; return rx_escape_pred(p); }
+    if (ch == '*' || ch == '+' || ch == '?' || ch == '{')
+        nx_trap(0x6D);
+    p->i++;
+    return rx_char_node(ch);
+}
+static RxNode *rx_expand(RxNode *node, int64_t lo, int64_t hi) {
+    /* hi < 0 means unbounded */
+    if (hi < 0) {
+        if (lo == 0) {
+            RxNode *nd = rx_node_new(5, 1);
+            nd->kids[nd->nkids++] = node;
+            return nd;
+        }
+        RxNode *seq = rx_node_new(3, lo + 1);
+        for (int64_t k = 0; k < lo - 1; k++)
+            seq->kids[seq->nkids++] = node;
+        RxNode *plus = rx_node_new(6, 1);
+        plus->kids[plus->nkids++] = node;
+        seq->kids[seq->nkids++] = plus;
+        return seq->nkids == 1 ? plus : seq;
+    }
+    RxNode *seq = rx_node_new(3, hi + 1);
+    for (int64_t k = 0; k < lo; k++) seq->kids[seq->nkids++] = node;
+    for (int64_t k = lo; k < hi; k++) {
+        RxNode *opt = rx_node_new(7, 1);
+        opt->kids[opt->nkids++] = node;
+        seq->kids[seq->nkids++] = opt;
+    }
+    if (seq->nkids == 0) return seq;
+    return seq->nkids == 1 ? seq->kids[0] : seq;
+}
+static int64_t rx_parse_int(RxParser *p, int64_t from, int64_t to) {
+    /* Python int(): surrounding whitespace, optional sign, digits */
+    int64_t i = from;
+    while (i < to && (p->s[i] == ' ' || p->s[i] == '\t'
+                      || p->s[i] == '\n' || p->s[i] == '\r'
+                      || p->s[i] == 0x0B || p->s[i] == 0x0C)) i++;
+    int neg = 0;
+    if (i < to && (p->s[i] == '+' || p->s[i] == '-')) {
+        neg = p->s[i] == '-';
+        i++;
+    }
+    int64_t v = 0; int digits = 0;
+    while (i < to && p->s[i] >= '0' && p->s[i] <= '9') {
+        v = v * 10 + (p->s[i] - '0');
+        if (v > (1LL << 40)) nx_trap(0x6D);
+        i++; digits++;
+    }
+    while (i < to && (p->s[i] == ' ' || p->s[i] == '\t'
+                      || p->s[i] == '\n' || p->s[i] == '\r'
+                      || p->s[i] == 0x0B || p->s[i] == 0x0C)) i++;
+    if (!digits || i != to) nx_trap(0x6D);
+    return neg ? -v : v;
+}
+static RxNode *rx_parse_repeat(RxParser *p) {
+    RxNode *node = rx_parse_atom(p);
+    int32_t ch = rx_peek(p);
+    if (ch == '*' || ch == '+' || ch == '?') {
+        p->i++;
+        if (ch == '*') return rx_expand(node, 0, -1);
+        if (ch == '+') return rx_expand(node, 1, -1);
+        return rx_expand(node, 0, 1);
+    }
+    if (ch == '{') {
+        int64_t j = -1;
+        for (int64_t k = p->i; k < p->n; k++)
+            if (p->s[k] == '}') { j = k; break; }
+        if (j < 0) nx_trap(0x6D);
+        int64_t comma = -1;
+        for (int64_t k = p->i + 1; k < j; k++)
+            if (p->s[k] == ',') { comma = k; break; }
+        int64_t lo, hi;
+        if (comma >= 0) {
+            lo = comma == p->i + 1
+                 ? 0 : rx_parse_int(p, p->i + 1, comma);
+            hi = comma + 1 == j
+                 ? -1 : rx_parse_int(p, comma + 1, j);
+        } else {
+            lo = hi = j == p->i + 1
+                      ? -1 : rx_parse_int(p, p->i + 1, j);
+        }
+        if (lo < 0 || lo > 1000 || (hi >= 0 && (hi < lo || hi > 1000)))
+            nx_trap(0x6D);
+        p->i = j + 1;
+        return rx_expand(node, lo, hi);
+    }
+    return node;
+}
+static RxNode *rx_parse_concat(RxParser *p) {
+    RxNode *seq = rx_node_new(3, p->n + 1);
+    while (p->i < p->n) {
+        int32_t ch = p->s[p->i];
+        if (ch == '|' || ch == ')') break;
+        seq->kids[seq->nkids++] = rx_parse_repeat(p);
+    }
+    return seq;
+}
+static RxNode *rx_parse_alt(RxParser *p) {
+    RxNode *alt = rx_node_new(4, p->n + 1);
+    alt->kids[alt->nkids++] = rx_parse_concat(p);
+    while (rx_peek(p) == '|') {
+        p->i++;
+        alt->kids[alt->nkids++] = rx_parse_concat(p);
+    }
+    return alt->nkids == 1 ? alt->kids[0] : alt;
+}
+typedef struct RxOutS { int64_t pc; int slot; struct RxOutS *next; }
+    RxOut;
+typedef struct { RxOut *head, *tail; } RxOutList;
+static void rx_out_add(RxOutList *l, int64_t pc, int slot) {
+    RxOut *o = nx_alloc(sizeof(RxOut));
+    o->pc = pc; o->slot = slot; o->next = NULL;
+    if (l->tail) l->tail->next = o; else l->head = o;
+    l->tail = o;
+}
+static void rx_out_patch(RxInst *code, RxOutList *l, int64_t target) {
+    for (RxOut *o = l->head; o; o = o->next) {
+        if (o->slot == 0) code[o->pc].a = target;
+        else code[o->pc].b = target;
+    }
+}
+static int64_t rx_emit(RxNode *node, RxInst *code, int64_t *count,
+                       RxOutList *outs) {
+    int64_t pc;
+    switch (node->kind) {
+    case 0:
+        pc = (*count)++;
+        code[pc].op = 0; code[pc].pred = node->pred;
+        code[pc].a = -1; code[pc].b = -1;
+        outs->head = outs->tail = NULL;
+        rx_out_add(outs, pc, 0);
+        return pc;
+    case 1: case 2:
+        pc = (*count)++;
+        code[pc].op = node->kind == 1 ? 3 : 4;
+        code[pc].pred = NULL; code[pc].a = -1; code[pc].b = -1;
+        outs->head = outs->tail = NULL;
+        rx_out_add(outs, pc, 0);
+        return pc;
+    case 3: {
+        if (node->nkids == 0) {
+            pc = (*count)++;
+            code[pc].op = 2; code[pc].pred = NULL;
+            code[pc].a = -1; code[pc].b = -1;
+            outs->head = outs->tail = NULL;
+            rx_out_add(outs, pc, 0);
+            return pc;
+        }
+        RxOutList cur = {NULL, NULL};
+        int64_t start = rx_emit(node->kids[0], code, count, &cur);
+        for (int64_t k = 1; k < node->nkids; k++) {
+            RxOutList nxt = {NULL, NULL};
+            int64_t s2 = rx_emit(node->kids[k], code, count, &nxt);
+            rx_out_patch(code, &cur, s2);
+            cur = nxt;
+        }
+        *outs = cur;
+        return start;
+    }
+    case 4: {
+        RxOutList all = {NULL, NULL};
+        int64_t *starts = nx_alloc(sizeof(int64_t)
+                                   * (size_t)node->nkids);
+        for (int64_t k = 0; k < node->nkids; k++) {
+            RxOutList o = {NULL, NULL};
+            starts[k] = rx_emit(node->kids[k], code, count, &o);
+            if (o.head) {
+                if (all.tail) all.tail->next = o.head;
+                else all.head = o.head;
+                all.tail = o.tail;
+            }
+        }
+        int64_t start = starts[node->nkids - 1];
+        for (int64_t k = node->nkids - 2; k >= 0; k--) {
+            pc = (*count)++;
+            code[pc].op = 1; code[pc].pred = NULL;
+            code[pc].a = starts[k]; code[pc].b = start;
+            start = pc;
+        }
+        *outs = all;
+        return start;
+    }
+    case 5: case 6: case 7: {
+        RxOutList o = {NULL, NULL};
+        int64_t s = rx_emit(node->kids[0], code, count, &o);
+        pc = (*count)++;
+        code[pc].op = 1; code[pc].pred = NULL;
+        code[pc].a = s; code[pc].b = -1;
+        rx_out_patch(code, &o, pc);
+        if (node->kind == 5) {
+            outs->head = outs->tail = NULL;
+            rx_out_add(outs, pc, 1);
+            return pc;
+        }
+        if (node->kind == 6) {
+            outs->head = outs->tail = NULL;
+            rx_out_add(outs, pc, 1);
+            return s;
+        }
+        /* opt: continuation is the sub's outs plus the split's b */
+        o.tail->next = NULL;
+        RxOutList res = o;
+        rx_out_add(&res, pc, 1);
+        *outs = res;
+        return pc;
+    }
+    }
+    nx_trap(0x6D);
+    return -1;
+}
+static int rx_class_inside(int8_t name, int32_t ch) {
+    if (name == 'd') return ch >= '0' && ch <= '9';
+    if (name == 'w')
+        return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z')
+            || (ch >= 'a' && ch <= 'z') || ch == '_';
+    return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'
+        || ch == 0x0B || ch == 0x0C;
+}
+static int rx_pred_match(RxPred *p, int32_t ch) {
+    if (p->nranges < 0) return p->nchars > 0 && p->chars[0] == ch;
+    int hit = 0;
+    for (int64_t j = 0; j < p->nchars && !hit; j++)
+        if (p->chars[j] == ch) hit = 1;
+    for (int64_t j = 0; j < p->nranges && !hit; j++)
+        if (p->ranges[2 * j] <= ch && ch <= p->ranges[2 * j + 1])
+            hit = 1;
+    for (int64_t j = 0; j < p->nclasses && !hit; j++)
+        if (rx_class_inside(p->cls_name[j], ch) != p->cls_neg[j])
+            hit = 1;
+    return hit != p->negated;
+}
+static void rx_closure(RxInst *code, int64_t *states, int64_t pc,
+                       int64_t start, int64_t pos, int64_t n,
+                       int64_t *stack) {
+    int64_t sp = 0;
+    stack[sp++] = pc;
+    while (sp > 0) {
+        int64_t q = stack[--sp];
+        if (states[q] != INT64_MAX && states[q] <= start) continue;
+        states[q] = start;
+        RxInst *in = &code[q];
+        if (in->op == 1) {
+            stack[sp++] = in->a;
+            stack[sp++] = in->b;
+        } else if (in->op == 2) {
+            stack[sp++] = in->a;
+        } else if (in->op == 3) {
+            if (pos == 0) stack[sp++] = in->a;
+        } else if (in->op == 4) {
+            if (pos == n) stack[sp++] = in->a;
+        }
+    }
+}
+static int64_t nx_rxf(const NxStr *text_s, const NxStr *pat_s) {
+    int64_t pn;
+    int32_t *pat = nx_cps(pat_s, &pn);
+    if (pn > 128) nx_trap(0x6D);
+    RxParser p = {pat, pn, 0};
+    RxNode *ast = rx_parse_alt(&p);
+    if (p.i != pn) nx_trap(0x6D);
+    RxInst *code = nx_alloc(sizeof(RxInst) * 4200);
+    int64_t count = 0;
+    RxOutList outs = {NULL, NULL};
+    int64_t start_pc = rx_emit(ast, code, &count, &outs);
+    int64_t match_pc = count++;
+    code[match_pc].op = 5; code[match_pc].pred = NULL;
+    code[match_pc].a = -1; code[match_pc].b = -1;
+    rx_out_patch(code, &outs, match_pc);
+    if (count > 2048) nx_trap(0x6D);
+    int64_t tn;
+    int32_t *text = nx_cps(text_s, &tn);
+    int64_t *cur = nx_alloc(sizeof(int64_t) * (size_t)count);
+    int64_t *nxt = nx_alloc(sizeof(int64_t) * (size_t)count);
+    int64_t *stack = nx_alloc(sizeof(int64_t)
+                              * (size_t)(2 * count + 2));
+    for (int64_t j = 0; j < count; j++) cur[j] = INT64_MAX;
+    int64_t best = -1;
+    for (int64_t pos = 0; pos <= tn; pos++) {
+        rx_closure(code, cur, start_pc, pos, pos, tn, stack);
+        for (int64_t q = 0; q < count; q++) {
+            if (cur[q] != INT64_MAX && code[q].op == 5
+                && (best < 0 || cur[q] < best))
+                best = cur[q];
+        }
+        if (best >= 0) {
+            int all_ge = 1;
+            for (int64_t q = 0; q < count; q++) {
+                if (cur[q] == INT64_MAX) continue;
+                if (cur[q] > best) { cur[q] = INT64_MAX; continue; }
+                if (cur[q] < best) all_ge = 0;
+            }
+            if (all_ge) return best;
+        }
+        if (pos == tn) break;
+        for (int64_t j = 0; j < count; j++) nxt[j] = INT64_MAX;
+        int32_t ch = text[pos];
+        for (int64_t q = 0; q < count; q++) {
+            if (cur[q] == INT64_MAX) continue;
+            RxInst *in = &code[q];
+            if (in->op == 0 && rx_pred_match(in->pred, ch))
+                rx_closure(code, nxt, in->a, cur[q], pos + 1, tn,
+                           stack);
+        }
+        int64_t *tmp = cur; cur = nxt; nxt = tmp;
+    }
+    return best;
+}
 """.strip()
 
 
@@ -759,14 +1380,24 @@ def _infer(sections, default=True):
                 elif name in ("I64_ADD", "I64_SUB", "I64_MUL", "I64_DIV",
                               "I64_MOD", "I64_EQ", "I64_LT", "TEXT_LEN",
                               "TEXT_CHAR", "TEXT_TO_U64", "TEXT_EQ",
-                              "LIST_GET", "LIST_LEN"):
+                              "LIST_GET", "LIST_LEN",
+                              "MAP_HAS", "MAP_LEN", "LIST_SUM",
+                              "TEXT_REGEX_FIND"):
                     changed |= set_t(fid, op[0], _INT)
                 elif name in ("TEXT_CONCAT", "TEXT_SLICE",
                               "TEXT_ESCAPE_HTML", "U64_TO_TOKEN",
                               "TOKEN_TO_TEXT", "TEXT_JOIN"):
                     changed |= set_t(fid, op[0], _TEXT)
-                elif name in ("LIST_NEW", "LIST_SORT", "TEXT_SPLIT"):
+                elif name in ("LIST_NEW", "LIST_SORT", "TEXT_SPLIT",
+                              "TEXT_SORT", "MAP_VALUES", "MAP_KEYS"):
                     changed |= set_t(fid, op[0], _LIST)
+                elif name == "MAP_NEW":
+                    changed |= set_t(fid, op[0], _MAP)
+                elif name == "FOLD":
+                    # the accumulator starts as the init value; the
+                    # callee's return type is dynamic (indirect), so
+                    # the init register's kind is the sound estimate
+                    changed |= set_t(fid, op[0], tt[op[2]])
                 elif name == "TEXT_BUILDER_NEW":
                     changed |= set_t(fid, op[0], _BUILDER)
                 elif name == "TEXT_BUILDER_FINISH":
@@ -998,6 +1629,66 @@ def _emit_function(fid, argc, ir, types, rets, pure=False, raw_types=None) -> li
         elif name == "LIST_REV":
             lines.append(
                 f"    r{op[0]}.l = nx_list_reversed(r{op[1]}.l);")
+        elif name == "MAP_NEW":
+            lines.append(f"    r{op[0]}.m = nx_map_new();")
+        elif name == "MAP_SET":
+            lines.append(
+                f"    nx_map_set(r{op[0]}, r{op[1]}, r{op[2]});")
+        elif name == "MAP_GET":
+            lines.append(
+                f"    r{op[0]} = nx_map_get(r{op[1]}, r{op[2]});")
+        elif name == "MAP_HAS":
+            lines.append(
+                f"    r{op[0]}.i = nx_map_has(r{op[1]}, r{op[2]});")
+        elif name == "MAP_LEN":
+            lines.append(f"    r{op[0]}.i = nx_map_len(r{op[1]});")
+        elif name == "MAP_DEL":
+            lines.append(
+                f"    nx_map_del(r{op[0]}, r{op[1]});")
+        elif name == "MAP_VALUES":
+            lines.append(
+                f"    r{op[0]}.l = nx_map_values(r{op[1]});")
+        elif name == "MAP_KEYS":
+            lines.append(f"    r{op[0]}.l = nx_map_keys(r{op[1]});")
+        elif name == "TEXT_SORT":
+            lines.append(
+                f"    r{op[0]}.l = nx_text_sorted(r{op[1]});")
+        elif name == "LIST_SUM":
+            lines.append(
+                f"    r{op[0]}.i = nx_list_sum(r{op[1]});")
+        elif name == "TEXT_REGEX_FIND":
+            lines.append(
+                f"    if (r{op[1]}.tag != 1 || r{op[2]}.tag != 1)"
+                f" nx_trap(0x6D);")
+            lines.append(
+                f"    r{op[0]}.i = nx_rxf(r{op[1]}.s, r{op[2]}.s);")
+        elif name == "CALL_IND":
+            dst, freg, base, cnt = op
+            args = ", ".join(f"r{base + i}" for i in range(cnt)) or "0"
+            lines.append(f"    if (r{freg}.tag != 0) nx_trap(0x6C);")
+            lines.append("    if (++nx_depth > 64) nx_trap(252);")
+            lines.append(
+                f"    {{ NxVal _ia[{max(cnt, 1)}] = {{{args}}};"
+                f" r{dst} = nx_call_ind(r{freg}.i, _ia, {cnt}); }}")
+            lines.append("    nx_depth--;")
+        elif name == "FOLD":
+            dst, lreg, ireg, freg = op
+            lines.append(
+                f"    {{ NxVal _acc = r{ireg};"
+                f" if (r{freg}.tag != 0"
+                f" || nx_fid_argc(r{freg}.i) != 2) nx_trap(0x74);"
+                f" if (r{lreg}.tag != 2) nx_trap(0x74);"
+                f" NxList *_fl = r{lreg}.l; int64_t _fn = _fl->len;"
+                f" NxVal *_snap = nx_alloc(sizeof(NxVal)"
+                f" * (_fn > 0 ? _fn : 1));"
+                f" if (_fn) memcpy(_snap, _fl->data,"
+                f" sizeof(NxVal) * (size_t)_fn);"
+                f" for (int64_t _fi = 0; _fi < _fn; _fi++) {{"
+                f" NxVal _fa[2]; _fa[0] = _acc; _fa[1] = _snap[_fi];"
+                f" if (++nx_depth > 64) nx_trap(252);"
+                f" _acc = nx_call_ind(r{freg}.i, _fa, 2);"
+                f" nx_depth--; }}"
+                f" r{dst} = _acc; }}")
         elif name == "JMP":
             lines.append(f"    goto L{op[0]};")
         elif name == "JMP_IF":
@@ -1041,6 +1732,23 @@ def _dispatch_print(var):
         '            printf("%s%lld", i ? "," : "",\n'
         f'                   (long long){var}.l->data[i].i);\n'
         '        printf("\\n");\n'
+        f'    }} else if ({var}.tag == 5) {{\n'
+        '        printf("{");\n'
+        f'        for (int64_t i = 0; i < {var}.m->len; i++) {{\n'
+        f'            NxVal k = {var}.m->data[i].key;'
+        f' NxVal v = {var}.m->data[i].val;\n'
+        '            if (i) printf(",");\n'
+        '            if (k.tag == 1) fwrite(k.s->data, 1,'
+        ' (size_t)k.s->len, stdout);\n'
+        '            else printf("%lld", (long long)k.i);\n'
+        '            printf(":");\n'
+        '            if (v.tag == 1) fwrite(v.s->data, 1,'
+        ' (size_t)v.s->len, stdout);\n'
+        '            else if (v.tag == 3) { NxStr *fs = nx_ftoa(v.f);'
+        ' fwrite(fs->data, 1, (size_t)fs->len, stdout); }\n'
+        '            else printf("%lld", (long long)v.i);\n'
+        '        }\n'
+        '        printf("}\\n");\n'
         '    } else {\n'
         f'        printf("%lld\\n", (long long){var}.i);\n'
         '    }')
@@ -1080,6 +1788,7 @@ _TYPED_OPS = {
     "TEXT_SPLIT", "U64_TO_TOKEN", "TOKEN_TO_TEXT", "TEXT_TO_U64",
     "LIST_NEW", "LIST_PUSH", "LIST_GET", "LIST_LEN", "LIST_POP",
     "LIST_SORT", "LIST_REV", "LIST_SET",
+    "TEXT_SORT", "LIST_SUM",
     "TEXT_BUILDER_NEW", "TEXT_BUILDER_ADD", "TEXT_BUILDER_FINISH",
 }
 
@@ -1089,7 +1798,7 @@ for _n in ("U64_CONST", "I64_ADD", "I64_SUB", "I64_MUL", "I64_DIV",
            "I64_NOT", "I64_AND", "I64_OR", "I64_XOR", "I64_SHL",
            "I64_SHR", "TEXT_LEN", "TEXT_CHAR", "TEXT_EQ",
            "TEXT_FIND", "TEXT_TO_U64", "LIST_GET", "LIST_LEN",
-           "LIST_POP", "F64_TO_I64", "F64_LT", "F64_EQ"):
+           "LIST_POP", "LIST_SUM", "F64_TO_I64", "F64_LT", "F64_EQ"):
     _RESULT_KIND[_n] = _INT
 for _n in ("F64_CONST", "F64_ADD", "F64_SUB", "F64_MUL", "F64_DIV",
            "F64_SQRT", "I64_TO_F64"):
@@ -1140,7 +1849,7 @@ def _pc_types(fid, argc, ir, param_kinds, ret_kinds, raw_rets):
         elif name == "LIST_NEW":
             out[op[0]] = _LIST
             eout[op[0]] = _UNK
-        elif name in ("LIST_SORT", "LIST_REV"):
+        elif name in ("LIST_SORT", "LIST_REV", "TEXT_SORT"):
             out[op[0]] = _LIST
             eout[op[0]] = estate[op[1]]
         elif name == "LIST_PUSH":
@@ -1256,7 +1965,7 @@ def _typed_op_ok(ins, tt):
         return _k(tt, op[1], L)
     if name == "LIST_POP":
         return _k(tt, op[1], L)
-    if name in ("LIST_SORT", "LIST_REV"):
+    if name in ("LIST_SORT", "LIST_REV", "TEXT_SORT", "LIST_SUM"):
         return _k(tt, op[1], L)
     if name == "TEXT_BUILDER_ADD":
         return _k(tt, op[0], B) and _k(tt, op[1], T)
@@ -1267,10 +1976,18 @@ def _typed_op_ok(ins, tt):
     return False
 
 
-def _typed_candidates(sections, raw_types, raw_rets):
+def _typed_candidates(sections, raw_types, raw_rets, strict=False):
     """fid -> (named register types, per-pc states, after-states,
     return kind). Derived from the per-pc dataflow, iterated so CALL
-    result kinds and parameter kinds settle."""
+    result kinds and parameter kinds settle.
+
+    strict=True when the module dispatches indirectly (CALL_IND /
+    FOLD): call sites are then invisible to the analysis, so a
+    parameter or return kind that is only a local default (never
+    proven by a write inside the function nor by the whole-module
+    inference) disqualifies the candidate — the boxed wrapper would
+    otherwise extract the wrong NxVal field for values that arrive
+    through the dispatcher."""
     argc_of = {fid: argc for fid, argc, _ in sections}
     ret_kinds = {}
     param_kinds = {fid: {} for fid, _, _ in sections}
@@ -1289,6 +2006,7 @@ def _typed_candidates(sections, raw_types, raw_rets):
                 continue
             states, after = got
             named = {}
+            proven = {}
             ok = True
             for reg in range(min(16, ir.register_count)):
                 kinds = set()
@@ -1299,6 +2017,7 @@ def _typed_candidates(sections, raw_types, raw_rets):
                 if len(kinds) > 1:
                     ok = False
                     break
+                proven[reg] = bool(kinds)
                 named[reg] = kinds.pop() if kinds else _INT
             if not ok:
                 continue
@@ -1314,7 +2033,30 @@ def _typed_candidates(sections, raw_types, raw_rets):
             rk.discard(_UNK)
             if len(rk) > 1:
                 continue
+            ret_proven = bool(rk)
             ret = rk.pop() if rk else _INT
+            # Soundness cross-check against the whole-module
+            # inference (Round 23): a kind proven different by some
+            # call site must not be silently re-typed by the local
+            # default — an identity function over a list used to
+            # receive an int64_t signature and segfault. Fail
+            # closed to the boxed path.
+            for i in range(argc):
+                rknd = raw_types[fid][i]
+                if rknd == _BAD or (rknd != _UNK
+                                    and rknd != named.get(i, _INT)):
+                    ok = False
+                    break
+                if strict and rknd == _UNK and not proven.get(i):
+                    ok = False
+                    break
+            if not ok:
+                continue
+            rknd = raw_rets.get(fid, _UNK)
+            if rknd == _BAD or (rknd != _UNK and rknd != ret):
+                continue
+            if strict and rknd == _UNK and not ret_proven:
+                continue
             new_ret[fid] = ret
             new_param[fid] = {i: named[i] for i in range(argc)}
             result[fid] = (named, states, after, ret)
@@ -1365,6 +2107,7 @@ def _ins_reads(ins):
                 "F64_TO_TEXT", "TEXT_LEN", "TEXT_ESCAPE_HTML",
                 "U64_TO_TOKEN", "TOKEN_TO_TEXT", "TEXT_TO_U64",
                 "LIST_LEN", "LIST_POP", "LIST_SORT", "LIST_REV",
+                "TEXT_SORT", "LIST_SUM",
                 "TEXT_BUILDER_FINISH"):
         return (op[1],)
     if name == "TEXT_CHAR":
@@ -1777,6 +2520,16 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
         elif name == "LIST_REV":
             lines.append(
                 f"    {W(op[0])} = nx_list_reversed({R(op[1])});")
+        elif name == "TEXT_SORT":
+            lines.append(
+                f"    {{ NxVal _v = {{0}}; _v.tag = 2;"
+                f" _v.l = {R(op[1])};"
+                f" {W(op[0])} = nx_text_sorted(_v); }}")
+        elif name == "LIST_SUM":
+            lines.append(
+                f"    {{ NxVal _v = {{0}}; _v.tag = 2;"
+                f" _v.l = {R(op[1])};"
+                f" {W(op[0])} = nx_list_sum(_v); }}")
         elif name == "TEXT_BUILDER_NEW":
             if pc in promoted_new:
                 lines.append(
@@ -1871,6 +2624,33 @@ def _emit_function_typed(fid, argc, ir, named, states, after, ret_t,
     return lines
 
 
+def _dispatcher_source(sections):
+    """The indirect-call dispatcher used by CALL_IND and FOLD:
+    routes an NxVal argument array to the target's boxed wrapper
+    (always the real NxVal signature, so no field extraction is
+    involved). Unknown ids and argc mismatches trap 0x6C, exactly
+    like the VM."""
+    lines = ["static int64_t nx_fid_argc(int64_t fid) {",
+             "    switch (fid) {"]
+    for fid, argc, _ir in sections:
+        lines.append(f"    case {fid}: return {argc};")
+    lines.append("    default: return -1;")
+    lines.append("    }")
+    lines.append("}")
+    lines.append("static NxVal nx_call_ind(int64_t fid, NxVal *args,"
+                 " int64_t argc) {")
+    lines.append("    if (nx_fid_argc(fid) != argc) nx_trap(0x6C);")
+    lines.append("    switch (fid) {")
+    for fid, argc, _ir in sections:
+        call_args = ", ".join(f"args[{i}]" for i in range(argc))
+        lines.append(f"    case {fid}: return fn{fid}({call_args});")
+    lines.append("    }")
+    lines.append("    nx_trap(0x6C);")
+    lines.append("    { NxVal _z = {0}; return _z; }")
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def transpile(text: str, *, runs: int = 1) -> str:
     """NX-S source -> complete C program printing fn0()'s result.
 
@@ -1885,7 +2665,12 @@ def transpile(text: str, *, runs: int = 1) -> str:
     raw_types, raw_rets = _infer(sections, default=False)
     unboxed = _unboxed_candidates(sections, raw_types, raw_rets)
     pure = _pure_numeric(sections, raw_types, raw_rets)
-    typed = _typed_candidates(sections, raw_types, raw_rets)
+    uses_indirect = any(
+        ins.name in ("CALL_IND", "FOLD")
+        for _fid, _argc, _ir in sections
+        for ins in _ir.instructions)
+    typed = _typed_candidates(sections, raw_types, raw_rets,
+                              strict=uses_indirect)
     out = [_PREAMBLE]
     out.extend(_pool_decls(pool))
     for fid, argc, ir in sections:
@@ -1899,6 +2684,8 @@ def transpile(text: str, *, runs: int = 1) -> str:
             tparams = ", ".join(f"{_CTYPE[tt[i]]} a{i}"
                                 for i in range(argc)) or "void"
             out.append(f"static {_CTYPE[typed[fid][3]]} fn{fid}_t({tparams});")
+    if uses_indirect:
+        out.append(_dispatcher_source(sections))
     for fid, argc, ir in sections:
         if fid in unboxed:
             out.extend(_emit_function_int(fid, argc, ir))

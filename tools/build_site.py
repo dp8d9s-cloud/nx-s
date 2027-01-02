@@ -80,6 +80,51 @@ HARRIER_SHIM = (
 )
 assert '"' not in HARRIER_SHIM and "\\" not in HARRIER_SHIM
 
+# Round 23: the /play playground. Like /harrier, the page is a thin
+# shim over the runtime worker's runtime.mjs; the examples avoid
+# literal double quotes (built via String.fromCharCode(34)) so the
+# shim obeys the same no-quote / no-backslash literal rule.
+PLAY_HTML = (
+    "<div class='hero'><div class='logo' style='font-size:44px'>PLAYGROUND</div>"
+    "<p class='tag'>ブラウザの中で NX-S を書いて、その場で実行できます。"
+    "ランタイムは NX HARRIER と同じもの（nxs-runtime の runtime.mjs）を読み込みます。</p></div>"
+    "<div class='card'><p><b>例題</b>（クリックで読み込み）</p>"
+    "<div id='exbtns' style='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0'></div>"
+    "<textarea id='src' rows='6' style='width:100%;background:rgb(2,6,23);"
+    "border:1px solid rgb(51,65,85);color:rgb(226,232,240);border-radius:8px;"
+    "padding:10px 12px;font:inherit' spellcheck='false'></textarea>"
+    "<div style='margin:10px 0'><button id='run' type='button'>実行</button></div>"
+    "<pre id='out' style='background:rgb(2,6,23);border:1px solid rgb(30,41,59);"
+    "border-radius:8px;padding:12px;min-height:44px;white-space:pre-wrap'></pre>"
+    "<p class='sub'>チェックサム（末尾の #xx）は無ければ自動で付けます。"
+    "ステップ上限は 200,000。結果がリスト／マップのときは構造を表示します。"
+    "エラーは TRAP として表示されます。</p></div>"
+)
+PLAY_SHIM = (
+    "<script type='module'>"
+    "import { runProgram, TextVal } from 'https://nxs-runtime.dp8d9s.workers.dev/runtime.mjs';"
+    "const Q = String.fromCharCode(34);"
+    "const EX = ["
+    "['計算', 's1 7 5 + 3 * ret'],"
+    "['階乗（再帰）', 's1 5 cl1.1 ret fn1.1 dup 2 lt ?10 dup 1 - cl1.1 * j10 >2 <2 ret'],"
+    "['テキスト連結', 's1 ' + Q + 'Hello, ' + Q + ' ' + Q + 'NX-S!' + Q + ' cat ret'],"
+    "['リスト集計', 's1 lst 1 psh 2 psh 3 psh 4 psh sum ret'],"
+    "['マップ集計', 's1 map 10 s' + Q + 'a' + Q + ' 20 s' + Q + 'b' + Q + ' mvals sum ret'],"
+    "['ソート', 's1 lst 3 psh 1 psh 2 psh sort ret']"
+    "];"
+    "const ta = document.getElementById('src');"
+    "const out = document.getElementById('out');"
+    "const box = document.getElementById('exbtns');"
+    "for (const pair of EX) { const b = document.createElement('button'); b.type = 'button'; b.textContent = pair[0]; b.onclick = () => { ta.value = pair[1]; }; box.appendChild(b); }"
+    "ta.value = EX[0][1];"
+    "const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';"
+    "function withChk(body) { if (body.indexOf('#') >= 0) return body; let s = 0; const bs = new TextEncoder().encode(body); for (const b of bs) s += b; const v = s % 1296; return body + '#' + B36[Math.floor(v / 36)] + B36[v % 36]; }"
+    "function show(v) { if (v instanceof TextVal) return v.s; if (Array.isArray(v)) return '[' + v.map(show).join(', ') + ']'; if (v instanceof Map) { const ps = []; for (const e of v) ps.push(show(e[0]) + ': ' + show(e[1])); return '{' + ps.join(', ') + '}'; } return String(v); }"
+    "document.getElementById('run').onclick = () => { const src = ta.value.trim(); if (!src) { out.textContent = '（ソースが空です）'; return; } try { const r = runProgram(withChk(src), { maxSteps: 200000 }); out.textContent = '=> ' + show(r); } catch (e) { out.textContent = 'TRAP: ' + e.message; } };"
+    "</script>"
+)
+assert '"' not in PLAY_SHIM and "\\" not in PLAY_SHIM
+
 HERE = Path(__file__).resolve().parent
 REG = HERE.parent / "spec" / "chax_web_registry.json"
 
@@ -132,7 +177,7 @@ HEAD = (
     + CSS + "</head><body><div class='wrap'>"
 )
 NAV = (
-    "<nav><b>NX-S</b><a href='/'>Home</a><a href='/harrier'>ハリアー</a><a href='/game'>三目並べ</a><a href='/guess'>数当て</a><a href='/omikuji'>おみくじ</a><a href='/fact'>階乗</a>"
+    "<nav><b>NX-S</b><a href='/'>Home</a><a href='/harrier'>ハリアー</a><a href='/play'>プレイグラウンド</a><a href='/game'>三目並べ</a><a href='/guess'>数当て</a><a href='/omikuji'>おみくじ</a><a href='/fact'>階乗</a>"
     "<a href='/fib'>フィボナッチ</a><a href='/prime'>素数判定</a><a href='/sort'>ソート</a>"
     "<a href='/bench'>ベンチ</a><a href='/about'>About</a></nav>"
 )
@@ -169,6 +214,7 @@ SEGMENTS = [
         "<1", '"/guess"', "xeq", "?@u_start",
         "<1", '"/omikuji"', "xeq", "?@omikuji",
         "<1", '"/harrier"', "xeq", "?@harrier",
+        "<1", '"/play"', "xeq", "?@play",
         "<1", '"/fact"', "xeq", "?@fact",
         "<1", '"/fib"', "xeq", "?@fib",
         "<1", '"/prime"', "xeq", "?@prime",
@@ -548,6 +594,12 @@ SEGMENTS = [
         "200", ">4",
     ] + page([f'"{HEAD}"', f'"{NAV}"', f'"{HARRIER_HTML_1}"',
               f'"{HARRIER_SHIM}"', f'"{FOOT}"']) + [
+        "j@end",
+    ]),
+    ("play", [
+        "200", ">4",
+    ] + page([f'"{HEAD}"', f'"{NAV}"', f'"{PLAY_HTML}"',
+              f'"{PLAY_SHIM}"', f'"{FOOT}"']) + [
         "j@end",
     ]),
     ("end", [

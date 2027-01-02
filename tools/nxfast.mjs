@@ -3,11 +3,16 @@
 // NUMERIC fast path (ints + floats, control flow, calls, switch,
 // try) plus, since Round 15 (v2.19), stack-local TEXT: literals,
 // cat / tlen / tchar / tslice / xeq with exactly nxs.mjs semantics.
-// Charter boundaries for TEXT: named registers and call arguments
-// stay numeric (a TEXT store/argument traps instead of corrupting
-// the Float64 register file), and list/map/JSON/regex programs
-// still belong on nxs.mjs; decode rejects them with a Trap instead
-// of mis-running them.
+// Round 23 extends the same stack-local charter to lists and maps
+// (lst/psh/get/len/pop/rev/sort/lset, map/set/mget/has/mdel/mlen/
+// mvals/mkeys plus the fused s"k"/g"k"/h"k"/d"k" forms, and fold /
+// sum) with nxs.mjs-identical semantics. Charter boundaries for
+// every structured value (TEXT, list, map): named registers and
+// call arguments stay numeric (a structured store/argument traps
+// instead of corrupting the Float64 register file); fold therefore
+// runs only while its accumulator and elements stay numeric.
+// JSON/regex/builder programs still belong on nxs.mjs; decode
+// rejects them with a Trap instead of mis-running them.
 import { scan, parseSections, Trap, TextVal } from "./nxs.mjs";
 
 const OP = {
@@ -19,13 +24,20 @@ const OP = {
   CALLV: 37, SWITCH: 38,
   // v2.19 TEXT (Round 15)
   PUSHT: 39, TCAT: 40, TLEN: 41, TCHAR: 42, TSLICE: 43, TXEQ: 44,
+  // lists & maps (Round 23)
+  LST: 45, PSH: 46, GET: 47, LLEN: 48, LPOP: 49, LREV: 50,
+  LSORT: 51, LSET: 52, MAPN: 53, MSET: 54, MGET: 55, MHAS: 56,
+  MDEL: 57, MLEN: 58, MVALS: 59, MKEYS: 60, FOLD: 61, SUM: 62,
+  MSETK: 63, MGETK: 64, MHASK: 65, MDELK: 66,
 };
 
 const MAX_TEXT = 32768;
+const MAX_ITEMS = 4096;
 const asTextF = (v) => {
   if (!(v instanceof TextVal)) throw new Trap("expected TEXT");
   return v.s;
 };
+const keyNormF = (k) => (k instanceof TextVal ? k.s : k);
 
 function decodeSwitch(tok, tables) {
   const inner = tok.slice(3, -1).trim();
@@ -71,6 +83,19 @@ function decode(items) {
     if ((m = /^cl([0-9]+)\.([0-9]+)$/.exec(tok)))
       return [OP.CALL, Number(m[1]), Number(m[2])];
     if ((m = /^clv([0-9]+)$/.exec(tok))) return [OP.CALLV, Number(m[1]), 0];
+    if (tok.length >= 3 && tok[1] === '"' &&
+        (tok[0] === "s" || tok[0] === "g" || tok[0] === "h" ||
+         tok[0] === "d") &&
+        (m = /^(.)"((?:\\.|[^"\\])*)"$/.exec(tok))) {
+      // fused map forms s"k" / g"k" / h"k" / d"k" (v2.19). The
+      // cheap prefix gate keeps ordinary tokens off the regex.
+      texts.push(m[2].replace(/\\(.)/g, "$1"));
+      const ti = texts.length - 1;
+      if (m[1] === "s") return [OP.MSETK, ti, 0];
+      if (m[1] === "g") return [OP.MGETK, ti, 0];
+      if (m[1] === "h") return [OP.MHASK, ti, 0];
+      return [OP.MDELK, ti, 0];
+    }
     if ((m = /^f([0-9]+)$/.exec(tok))) return [OP.PUSH, Number(m[1]), 0];
     if ((m = /^try([0-9]+)$/.exec(tok))) return [OP.TRY, Number(m[1]), 0];
     if (tok.startsWith("sw{")) return decodeSwitch(tok, tables);
@@ -109,17 +134,37 @@ function decode(items) {
       case "tchar": return [OP.TCHAR, 0, 0];
       case "tslice": return [OP.TSLICE, 0, 0];
       case "xeq": return [OP.TXEQ, 0, 0];
+      case "lst": return [OP.LST, 0, 0];
+      case "psh": return [OP.PSH, 0, 0];
+      case "get": return [OP.GET, 0, 0];
+      case "len": return [OP.LLEN, 0, 0];
+      case "pop": return [OP.LPOP, 0, 0];
+      case "rev": return [OP.LREV, 0, 0];
+      case "sort": return [OP.LSORT, 0, 0];
+      case "lset": return [OP.LSET, 0, 0];
+      case "map": return [OP.MAPN, 0, 0];
+      case "set": return [OP.MSET, 0, 0];
+      case "mget": return [OP.MGET, 0, 0];
+      case "has": return [OP.MHAS, 0, 0];
+      case "mdel": return [OP.MDEL, 0, 0];
+      case "mlen": return [OP.MLEN, 0, 0];
+      case "mvals": return [OP.MVALS, 0, 0];
+      case "mkeys": return [OP.MKEYS, 0, 0];
+      case "fold": return [OP.FOLD, 0, 0];
+      case "sum": return [OP.SUM, 0, 0];
       default: throw new Trap(`nxfast: unsupported item ${tok}`);
     }
   });
-  // Round 16: a function is textFree when it contains no TEXT op at
-  // all. When EVERY function in the module is textFree, no TEXT value
-  // can exist anywhere (arguments and call returns included), and the
+  // Round 16 (generalized in Round 23): a function is plainFree when
+  // it contains no TEXT op and no list/map op at all. When EVERY
+  // function in the module is plainFree, no structured value can
+  // exist anywhere (arguments and call returns included), and the
   // numeric-only loop below — the pre-Round-15 loop body — is exact.
-  const textFree = !code.some(([op]) =>
+  const plainFree = !code.some(([op]) =>
     op === OP.PUSHT || op === OP.TCAT || op === OP.TLEN ||
-    op === OP.TCHAR || op === OP.TSLICE || op === OP.TXEQ);
-  return { code, tables, texts, textFree };
+    op === OP.TCHAR || op === OP.TSLICE || op === OP.TXEQ ||
+    op >= OP.LST);
+  return { code, tables, texts, plainFree };
 }
 
 const bitOp = (tok, x, y) => {
@@ -135,14 +180,15 @@ const bitOp = (tok, x, y) => {
 export function runFast(text) {
   const sections = parseSections(scan(text));
   const fns = new Map(sections.map((s) => [s.fid, decode(s.items)]));
-  const moduleTextFree = [...fns.values()].every((f) => f.textFree);
+  const argcs = new Map(sections.map((s) => [s.fid, s.argc]));
+  const modulePlainFree = [...fns.values()].every((f) => f.plainFree);
 
   let depth = 0;
   function callFn(fid, args) {
     if (++depth > 64) throw new Trap("call depth limit exceeded");
     try {
-      return moduleTextFree ? callFnBodyNum(fid, args)
-                            : callFnBody(fid, args);
+      return modulePlainFree ? callFnBodyNum(fid, args)
+                             : callFnBody(fid, args);
     } finally {
       depth--;
     }
@@ -150,7 +196,7 @@ export function runFast(text) {
 
   // Numeric-only loop (the pre-Round-15 body): no TEXT cases, no
   // STORE type guard, no argument type check. Reachable only when
-  // the whole module is textFree, so every value in flight is a
+  // the whole module is plainFree, so every value in flight is a
   // number by construction; the default case still traps fail-closed.
   function callFnBodyNum(fid, args) {
     const fn = fns.get(fid);
@@ -277,7 +323,7 @@ export function runFast(text) {
     const { code, tables, texts } = fn;
     for (const v of args) {
       if (typeof v !== "number")
-        throw new Trap("nxfast: call arguments stay numeric (TEXT is stack-local)");
+        throw new Trap("nxfast: call arguments stay numeric (structured values are stack-local)");
     }
     const regs = new Float64Array(16);
     for (let i = 0; i < args.length; i++) regs[i] = args[i];
@@ -298,7 +344,7 @@ export function runFast(text) {
             case OP.STORE: {
               const v = stack.pop();
               if (typeof v !== "number")
-                throw new Trap("nxfast: registers stay numeric (TEXT is stack-local)");
+                throw new Trap("nxfast: registers stay numeric (structured values are stack-local)");
               regs[a] = v;
               break;
             }
@@ -328,6 +374,139 @@ export function runFast(text) {
             case OP.TXEQ: {
               const b = popText(), a2 = popText();
               stack.push(a2 === b ? 1 : 0);
+              break;
+            }
+            case OP.LST: stack.push([]); break;
+            case OP.PSH: {
+              const v = stack.pop(), l = stack[stack.length - 1];
+              if (!Array.isArray(l)) throw new Trap("psh: not a list");
+              if (l.length >= MAX_ITEMS) throw new Trap("list too large");
+              l.push(v);
+              break;
+            }
+            case OP.GET: {
+              const idx = stack.pop(), l = stack.pop();
+              if (!Array.isArray(l) || !Number.isInteger(idx) ||
+                  idx < 0 || idx >= l.length)
+                throw new Trap("get");
+              stack.push(l[idx]);
+              break;
+            }
+            case OP.LLEN: {
+              const l = stack.pop();
+              if (!Array.isArray(l)) throw new Trap("len: not a list");
+              stack.push(l.length);
+              break;
+            }
+            case OP.LPOP: {
+              const l = stack.pop();
+              if (!Array.isArray(l)) throw new Trap("pop requires a list");
+              if (l.length === 0) throw new Trap("pop on empty list");
+              stack.push(l.pop());
+              break;
+            }
+            case OP.LREV: {
+              const l = stack.pop();
+              if (!Array.isArray(l)) throw new Trap("rev requires a list");
+              stack.push([...l].reverse());
+              break;
+            }
+            case OP.LSORT: {
+              const l = stack.pop();
+              if (!Array.isArray(l) ||
+                  l.some((v) => typeof v !== "number"))
+                throw new Trap("sort requires an int list");
+              stack.push([...l].sort((x, y) => x - y));
+              break;
+            }
+            case OP.LSET: {
+              const v = stack.pop(), idx = stack.pop(),
+                l = stack[stack.length - 1];
+              if (!Array.isArray(l)) throw new Trap("lset requires a list");
+              if (!Number.isInteger(idx) || idx < 0 || idx >= l.length)
+                throw new Trap("list index out of range");
+              l[idx] = v;
+              break;
+            }
+            case OP.MAPN: stack.push(new Map()); break;
+            case OP.MSET: case OP.MSETK: {
+              const v = stack.pop();
+              const k = op === OP.MSETK ? texts[a] : stack.pop();
+              const mp = stack[stack.length - 1];
+              if (!(mp instanceof Map)) throw new Trap("set: not a map");
+              if (mp.size >= MAX_ITEMS) throw new Trap("map too large");
+              mp.set(keyNormF(k), v);
+              break;
+            }
+            case OP.MGET: case OP.MGETK: {
+              const k = op === OP.MGETK ? texts[a] : stack.pop();
+              const mp = stack.pop();
+              if (!(mp instanceof Map) || !mp.has(keyNormF(k)))
+                throw new Trap("mget: missing key");
+              stack.push(mp.get(keyNormF(k)));
+              break;
+            }
+            case OP.MHAS: case OP.MHASK: {
+              const k = op === OP.MHASK ? texts[a] : stack.pop();
+              const mp = stack.pop();
+              if (!(mp instanceof Map)) throw new Trap("has: not a map");
+              stack.push(mp.has(keyNormF(k)) ? 1 : 0);
+              break;
+            }
+            case OP.MDEL: case OP.MDELK: {
+              const k = op === OP.MDELK ? texts[a] : stack.pop();
+              const mp = stack[stack.length - 1];
+              if (!(mp instanceof Map)) throw new Trap("mdel: not a map");
+              if (!mp.has(keyNormF(k))) throw new Trap("mdel: missing key");
+              mp.delete(keyNormF(k));
+              break;
+            }
+            case OP.MLEN: {
+              const mp = stack.pop();
+              if (!(mp instanceof Map)) throw new Trap("mlen: not a map");
+              stack.push(mp.size);
+              break;
+            }
+            case OP.MVALS: {
+              const mp = stack.pop();
+              if (!(mp instanceof Map)) throw new Trap("mvals: not a map");
+              stack.push([...mp.values()]);
+              break;
+            }
+            case OP.MKEYS: {
+              const mp = stack.pop();
+              if (!(mp instanceof Map)) throw new Trap("mkeys: not a map");
+              stack.push([...mp.keys()].map(
+                (k) => typeof k === "string" ? new TextVal(k) : k));
+              break;
+            }
+            case OP.FOLD: {
+              const fid2 = stack.pop(), init = stack.pop(),
+                l = stack.pop();
+              if (!Array.isArray(l)) throw new Trap("fold: not a list");
+              if (!fns.has(fid2)) throw new Trap(`unknown function ${fid2}`);
+              if (argcs.get(fid2) !== 2)
+                throw new Trap("fold function must take exactly 2 arguments");
+              let acc = init;
+              for (const elem of [...l]) {
+                if (typeof acc !== "number" ||
+                    typeof elem !== "number")
+                  throw new Trap("nxfast: fold values stay numeric (structured values are stack-local)");
+                acc = callFn(fid2, [acc, elem]);
+              }
+              stack.push(acc);
+              break;
+            }
+            case OP.SUM: {
+              const l = stack.pop();
+              if (!Array.isArray(l)) throw new Trap("sum: not a list");
+              let total = 0;
+              for (const v of l) {
+                if (typeof v !== "number" || !Number.isInteger(v))
+                  throw new Trap("sum requires an int list");
+                total += v;
+              }
+              stack.push(total);
               break;
             }
             case OP.ADD: { const y = stack.pop(); stack.push(stack.pop() + y); break; }

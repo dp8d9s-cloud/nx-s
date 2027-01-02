@@ -785,3 +785,76 @@ backups/tools-20270102-pre-r22/.
   6/6, test_nxfast_text 17/17, SNS 44/44, NX bot 34/34.
   Fuzzer 300 (seed 22) + 150 (seed 2222) programs, 0
   mismatches.
+
+## Round 23 (2027-01-02) — C AOT coverage (maps/fold/callv/tsort/regex/sum), nxfast lists+maps, /play playground
+
+Theme: close the two remaining backend gaps and give the demo
+site a try-it page. Backup: backups/tools-20270102-pre-r23/.
+
+- (A) nxc.py now compiles MAP_NEW/SET/GET/HAS/LEN/DEL/VALUES/
+  KEYS, FOLD, CALL_IND, TEXT_SORT, TEXT_REGEX_FIND and LIST_SUM
+  (previously NxError). Maps are a new NxVal tag (5) holding an
+  insertion-ordered entry array with linear search; key equality
+  mirrors the Python dict (int by value, TEXT by content, an
+  integral float matches the equal int key on reads; writes
+  accept int/TEXT only, TEXT keys SAFE_TOKEN-checked, 4096 cap).
+  TEXT_SORT compares UTF-8 bytes (= code-point order); LIST_SUM
+  and TEXT_SORT also joined the typed emitter. FOLD and CALL_IND
+  route through a generated dispatcher (nx_fid_argc /
+  nx_call_ind) that calls the target's boxed wrapper, so no
+  field extraction is involved; FOLD snapshots the list and
+  validates the callee (fid known, argc == 2) before iterating,
+  exactly like the VM. The regex engine is a faithful C port of
+  nxregex.py (same recursive-descent parser, {n,m} expansion with
+  shared AST nodes, Thompson NFA with leftmost-start search and
+  the same early-exit pruning); unsupported patterns trap 0x6D.
+  JSON and TRY stay rejected, still with an explicit NxError.
+  Parity: test_nxr23.py, 52 cases (values / boundaries / traps)
+  against the reference VM; the old rejection tests in
+  test_nxv220.py / test_nxv221.py became parity tests.
+- (A, bug found on the way) An identity function over a list /
+  TEXT / map was mis-typed as int64_t by the typed emitter and
+  segfaulted: _typed_candidates defaulted an unwritten argument
+  register to int without consulting the whole-module inference.
+  It now cross-checks parameter and return kinds against _infer
+  and, in modules that dispatch indirectly (call sites
+  invisible), requires every kind to be proven; both fail closed
+  to the boxed path. Regression cases live in test_nxr23.py
+  (TestIdentityRegression). The new TEXT_REGEX_FIND emission also
+  tag-checks its operands (0x6D) instead of dereferencing blind.
+- (B) nxfast.mjs gained the list/map ops (lst/psh/get/len/pop/
+  rev/sort/lset, map/set/mget/has/mdel/mlen/mvals/mkeys, the
+  fused s"k"/g"k"/h"k"/d"k" forms, fold, sum) with nxs.mjs
+  semantics, under the Round 15 charter extended to structured
+  values: lists/maps are stack-local (register stores and call
+  arguments stay numeric; fold runs only while acc and elements
+  stay numeric). The two-tier split is preserved — textFree was
+  generalized to plainFree (no TEXT and no list/map op anywhere)
+  and the numeric-only loop body is byte-identical. Decode gates
+  the fused-form regex behind a 2-char prefix check; A/B on the
+  numeric loop program (3000 runs, median of 7): old 100.9–
+  129.2 ms vs new 110.2–112.5 ms across three repetitions — no
+  regression beyond noise. Parity: test_nxfast_struct.mjs (55
+  checks incl. one-sided charter traps), ALL PASS;
+  test_nxfast_text still passes.
+- (C) /play playground on the demo site: build_site.py gained a
+  play segment (thin shim over the runtime worker's runtime.mjs,
+  same pattern as /harrier), NAV link and start-segment routing.
+  The shim offers a textarea, run button, result/trap display
+  and six one-click examples (arithmetic, recursive factorial,
+  TEXT concat, list sum, map aggregate, sort); a missing
+  checksum is appended automatically. Deployed: nxs-demo
+  payload within the 130,000 B limit (site source 74,294
+  chars). Production verified: all 16 routes 200 (15 previous
+  + /play), the /play body carries the shim and examples, and
+  all six examples execute correctly against the production
+  runtime.mjs with the shim's own logic (36 / 120 /
+  "Hello, NX-S!" / 10 / 30 / [1, 2, 3]); the trap path shows
+  the Trap message.
+- Verification: Python discover 632 tests OK (580 + 52 new;
+  skipped=26 under system python, skip 0 under solver-venv).
+  JS: test_nxs_js 6/6, test_nxfast_text PASS, test_nxfast_struct
+  ALL PASS, SNS 44/44, NX bot 34/34. Fuzzer 300 (seed 23)
+  programs, 0 mismatches. Harrier production playtest 40/40,
+  BUSTER production ALL PASS (runtime worker untouched this
+  round; re-checked because the demo worker was redeployed).

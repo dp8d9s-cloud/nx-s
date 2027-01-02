@@ -49,8 +49,10 @@ class TestNxC(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertIn("trap", r.stderr)
     def test_unsupported_rejected(self):
+        # JSON stays unsupported in the C AOT (Round 23 scope);
+        # maps are supported since Round 23.
         with self.assertRaises(Exception):
-            transpile(with_checksum('s1 map ret'))
+            transpile(with_checksum('s1 "{}" jparse ret'))
     def test_text_concat_len(self):
         self.assertEqual(run_c(
             's1 "Hello, " "世界" cat tlen ret').stdout.strip(), "9")

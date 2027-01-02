@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,19 @@ JSON_OBJ = '"{\\"a\\":10,\\"b\\":20,\\"c\\":30}"'
 def run_vm(src, **kw):
     pkg = compile_nxs_package(with_checksum(src), registry_path=REG)
     return ChaXReferenceVm(**kw).execute_package_bytes(pkg).return_value
+
+
+def run_c(src):
+    c = transpile(with_checksum(src))
+    with tempfile.TemporaryDirectory() as d:
+        cpath, exe = os.path.join(d, "p.c"), os.path.join(d, "p")
+        open(cpath, "w").write(c)
+        subprocess.run(["gcc", "-O2", "-fwrapv", "-o", exe, cpath, "-lm"],
+                       check=True, capture_output=True)
+        r = subprocess.run([exe], capture_output=True, text=True,
+                           timeout=20)
+        assert r.returncode == 0, (src, r.stderr)
+        return r.stdout.strip()
 
 
 def run_vm_asm(body, **kw):
@@ -207,12 +221,15 @@ class TestFold(unittest.TestCase):
 
 
 class TestBackendsAndStdlib(unittest.TestCase):
-    def test_c_backend_rejects(self):
+    def test_c_backend_matches(self):
+        # Round 23: the C AOT covers LIST_SUM and FOLD (through the
+        # indirect-call dispatcher); results match the VM.
+        self.assertEqual(run_c("s1 lst 1 psh 2 psh sum ret"), "3")
+        self.assertEqual(
+            run_c("s1 lst 1 psh 2 psh 0 f17 fold ret " + ADD), "3")
+        # JSON and try remain rejected by the C AOT.
         with self.assertRaises(NxError):
-            transpile(with_checksum("s1 lst 1 psh 2 psh sum ret"))
-        with self.assertRaises(NxError):
-            transpile(with_checksum(
-                "s1 lst 1 psh 0 f17 fold ret " + ADD))
+            transpile(with_checksum('s1 "{}" jparse ret'))
 
     def test_stdlib_registration(self):
         self.assertEqual(STDLIB_NAMES["add"], (17, 2))
