@@ -102,3 +102,7 @@ Live demos (site and games are themselves NX-S programs):
 
 Evolved from CHA-X/PL (design by dots); NX-S implementation and
 benchmarks by Tabio for Kenta.
+
+---
+
+More tools and products from the same workshop: https://shikumiatorie.pages.dev/
