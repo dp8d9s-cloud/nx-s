@@ -2,7 +2,7 @@
 // Deploy as-is to Cloudflare Workers / Deno / any fetch-runtime:
 // the NX-S program (demo.nxs) is embedded and executed per request
 // by the JS runtime in nxs.mjs. No Python, no server to babysit.
-import { runPage } from "./nxs.mjs";
+import { runPage, Trap } from "./nxs.mjs";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
@@ -29,7 +29,20 @@ export default {
         status: page.status,
         headers: { "content-type": page.type },
       });
-    } catch {
+    } catch (e) {
+      // Round 22: program traps (usually bad input) -> 400 with a
+      // short reason; host internal errors stay a generic 500.
+      if (e instanceof Trap) {
+        let reason = String(e.message || "program trap");
+        const cut = reason.indexOf(" [item ");
+        if (cut >= 0) reason = reason.slice(0, cut);
+        reason = reason
+          .replace(/[\r\n]+/g, " ").slice(0, 80);
+        return new Response("bad request: " + reason, {
+          status: 400,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+      }
       return new Response("internal error", { status: 500 });
     }
   },

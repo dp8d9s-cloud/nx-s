@@ -3,7 +3,8 @@
 Both are plain NX-S stdlib sections (no new opcodes), carried over
 from the original R5 sketch. repeat(text, n) is a `cat` loop, so the
 TEXT cap bounds it fail-closed; index_of(list, v) is int-element
-only (`eq` traps on TEXT elements).
+only (`eq` traps on TEXT elements on every runtime — the JS side
+was aligned with the VM in Round 22).
 """
 import json
 import os
@@ -127,16 +128,15 @@ class TestIndexOf(unittest.TestCase):
         self.assertEqual(run_vm(src), -1)
 
     def test_text_elements_out_of_contract(self):
-        # index_of is int-element only. The normative VM traps on
-        # `eq` with TEXT operands (fail-closed). nxs.mjs cannot
-        # reproduce that type trap (its `eq` is JS ===, and distinct
-        # TextVal instances never match), so JS returns -1 instead —
-        # the documented VM/JS type-discipline asymmetry; it never
-        # produces a false match, and int results agree everywhere.
+        # index_of is int-element only: `eq` traps on TEXT operands
+        # (fail-closed). Since Round 22 the JS runtimes trap there
+        # too (their comparison ops require number operands, exactly
+        # like the VM's _require_int), so both sides now trap; int
+        # results agree everywhere, as before.
         src = 's1 lst "a" psh "a" cl20.2 ret ' + INDEX_OF
         with self.assertRaises(ChaXVmTrap):
             run_vm(src)
-        self.assertEqual(run_js(src), ("ok", -1))
+        self.assertEqual(run_js(src)[0], "Trap")
 
     def test_named_import(self):
         src = "s1 " + assemble(

@@ -12,7 +12,10 @@ Hardening (fail-closed):
 - Response is validated: status must be int 100..599, body must be a
   token of at most 65536 UTF-8 bytes, content type must match a strict
   pattern (no CRLF / header injection). Any violation -> generic 500.
-- VM traps -> generic 500 (no internals leaked).
+- VM traps -> 400 with a short sanitized reason (Round 22: the trap
+  message with pc / opcode diagnostics stripped, at most 80 chars;
+  no stack or register contents). Host internal errors -> generic
+  500.
 - The host serves nothing from the filesystem.
 - User input reaches HTML only if the program escapes it (TOK_ESCAPE_HTML).
 """
@@ -36,6 +39,18 @@ _TYPE_RE = re.compile(
 )
 _DEFAULT_TYPE = "text/html; charset=utf-8"
 _ERROR = (500, "internal error", "text/plain; charset=utf-8")
+
+
+def _trap_response(trap: ChaXVmTrap) -> tuple[int, str, str]:
+    """Round 22: a program trap (usually bad input) is a 400 with a
+    short reason. Only the trap's headline is surfaced — the
+    `at pc=N` position and `[op=NAME]` diagnostic suffix are
+    stripped, whitespace is collapsed, and the text is capped."""
+    msg = str(trap)
+    msg = re.sub(r"\s*\[op=[^\]]*\]", "", msg)
+    msg = re.sub(r"\s+at pc=\d+", "", msg)
+    msg = " ".join(msg.split())[:80] or "program trap"
+    return 400, f"bad request: {msg}", "text/plain; charset=utf-8"
 
 
 class HostAdapter:
@@ -95,6 +110,8 @@ def run_page(package_bytes: bytes, request: dict) -> tuple[int, str, str]:
     )
     try:
         result = vm.execute_package_bytes(package_bytes)
+    except ChaXVmTrap as trap:
+        return _trap_response(trap)
     except Exception:
         return _ERROR
     return validate_response(result.return_value)

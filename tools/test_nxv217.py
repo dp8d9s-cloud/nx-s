@@ -188,7 +188,9 @@ class TestJsHardening(unittest.TestCase):
 class TestHostSafetyNet(unittest.TestCase):
     def test_surrogate_body_never_crashes_host(self):
         # jparse now traps on the surrogate, so the page program
-        # traps and the host answers a generic 500 (no exception).
+        # traps; since Round 22 the host answers 400 with a short
+        # sanitized reason (previously a generic 500). Either way
+        # the host itself must not raise.
         from nxasm import assemble
         src = "s1 " + assemble(
             '"{\\"x\\": \\"\\\\ud800\\"}" jparse >2 <2 "x" mget >1 '
@@ -197,7 +199,9 @@ class TestHostSafetyNet(unittest.TestCase):
         pkg = compile_nxs_package(with_checksum(src), registry_path=REG)
         status, body, _ctype = nxweb.run_page(
             pkg, {"method": "GET", "path": "/", "query": {}})
-        self.assertEqual(status, 500)
+        self.assertEqual(status, 400)
+        self.assertTrue(body.startswith("bad request:"))
+        self.assertNotIn("pc=", body)
         body.encode("utf-8")  # must not raise
 
 

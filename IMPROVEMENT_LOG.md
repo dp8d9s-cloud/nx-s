@@ -724,3 +724,64 @@ publication materials, and an operations track record.
 - Language body unchanged this round. Suite re-confirmed:
   Python discover Ran 560, OK (skipped=26 under system
   python, as before).
+
+## Round 22 (2027-01-02) — small details: JS comparison parity, stdlib isqrt/sign, grammar examples, host trap replies
+
+Theme: four small, test-covered cleanups chosen by audit. Backup:
+backups/tools-20270102-pre-r22/.
+
+- (1) JS comparison parity: the reference VM's I64_EQ / LT / NE /
+  LE require int operands (_require_int) and trap on TEXT, list
+  or map operands; nxs.mjs compared raw JS values (=== / <), so
+  a TEXT `eq` silently returned 0 — the asymmetry behind the
+  Round 20 index_of note. nxs.mjs eq/lt/ne/le and nxfast's
+  general loop now trap on any non-number operand ("eq requires
+  int operands" etc.); numeric behavior is unchanged, and the
+  int/float separation trap remains the documented JS asymmetry.
+  nxfast's numeric-only loop is untouched (numbers by
+  construction; verified by diff). nxsa.mjs regenerated via
+  make_nxsa.py; SNS suite 44/44. New parity tests in
+  tools/test_nxr22.py (20 tests, incl. nxfast); test_nxr20.py's
+  index_of contract test now expects a trap on both sides, and
+  the NX_S_GRAMMAR.md fn20 note + nxstdlib comment were updated
+  to match (no stale asymmetry text left).
+- (2) Stdlib round 4 (no new opcodes): fn21 `isqrt` (binary
+  search, overflow-free mid <= n/mid form; negative traps via
+  trp1; exact on the VM up to isqrt(2^63-1) = 3037000499) and
+  fn22 `sign`. Registered in STDLIB_NAMES / STDLIB_BY_ID;
+  named imports cl@isqrt.1 / cl@sign.1 verified.
+- (3) Grammar worked examples: NX_S_GRAMMAR.md v2.20 and v2.21
+  sections gained short verified examples (mvals -> [3, 4],
+  mkeys -> ["a", "b"], sum -> 10, mvals+fold -> 7), kept honest
+  by TestGrammarExamples in test_nxr22.py.
+- (4) Host trap replies: the demo-site Worker handler
+  (build_bundle.py HANDLER), worker.mjs and nxweb.py now answer
+  a program trap with HTTP 400 and a short sanitized reason
+  ("bad request: ...", pc / [op=...] / [item N: tok]
+  diagnostics stripped, <= 80 chars); genuine host internal
+  errors stay a generic 500. Fail-closed unchanged. Existing
+  tests updated to the new contract (test_nxsite.py sort trap,
+  test_nxv217.py host safety net). Deployed: nxs-demo payload
+  113,189 B; production verified — /sort?q=abc -> 400
+  "bad request: num: not 1-19 ASCII digits", /sort?q=3%201%202
+  -> 200 with "1 2 3", /fact?n=abc -> 400, all 11 routes + 3
+  PWA assets 200, SNS 200.
+- Incident found by the production playtest (and fixed): the
+  first runtime deploy of this round rebuilt harrier.nxs with
+  stdlib fn21/fn22 appended, colliding with the game's own
+  fn21.2 / fn22.2 (and fn20.2 vs the game's fn20.1, latent
+  since Round 20) — in nxs.mjs a later section silently
+  replaces an earlier one with the same id, so Harrier trapped
+  "argc mismatch" on its first frame. build_harrier.py and
+  build_buster.py now filter out stdlib sections whose id the
+  game itself defines; rebuilt sources have zero duplicate
+  fids and the local Harrier playtest passes 40/40 (BUSTER
+  ALL PASS, local and production). The fixed runtime redeploy
+  was still awaiting its approval card when this entry was
+  written — production /harrier stays on the broken build
+  until that deploy lands.
+- Verification: Python discover 580 tests OK (560 + 20 new;
+  skipped=26 under system python, as before). JS: test_nxs_js
+  6/6, test_nxfast_text 17/17, SNS 44/44, NX bot 34/34.
+  Fuzzer 300 (seed 22) + 150 (seed 2222) programs, 0
+  mismatches.

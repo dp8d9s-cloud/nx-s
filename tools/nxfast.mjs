@@ -345,10 +345,22 @@ export function runFast(text) {
               stack.push(x - Math.trunc(x / y) * y);
               break;
             }
-            case OP.EQ: { const y = stack.pop(); stack.push(stack.pop() === y ? 1 : 0); break; }
-            case OP.LT: { const y = stack.pop(); stack.push(stack.pop() < y ? 1 : 0); break; }
-            case OP.NE: { const y = stack.pop(); stack.push(stack.pop() !== y ? 1 : 0); break; }
-            case OP.LE: { const y = stack.pop(); stack.push(stack.pop() <= y ? 1 : 0); break; }
+            case OP.EQ: { const y = stack.pop(); const x = stack.pop();
+              if (typeof x !== "number" || typeof y !== "number")
+                throw new Trap("eq requires int operands");
+              stack.push(x === y ? 1 : 0); break; }
+            case OP.LT: { const y = stack.pop(); const x = stack.pop();
+              if (typeof x !== "number" || typeof y !== "number")
+                throw new Trap("lt requires int operands");
+              stack.push(x < y ? 1 : 0); break; }
+            case OP.NE: { const y = stack.pop(); const x = stack.pop();
+              if (typeof x !== "number" || typeof y !== "number")
+                throw new Trap("ne requires int operands");
+              stack.push(x !== y ? 1 : 0); break; }
+            case OP.LE: { const y = stack.pop(); const x = stack.pop();
+              if (typeof x !== "number" || typeof y !== "number")
+                throw new Trap("le requires int operands");
+              stack.push(x <= y ? 1 : 0); break; }
             case OP.NOT: stack.push(stack.pop() === 0 ? 1 : 0); break;
             case OP.BAND: case OP.BOR: case OP.BXOR:
             case OP.SHL: case OP.SHR: {

@@ -189,6 +189,10 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   charter does not include maps. Rationale: bench round 2's T4 loss
   was the missing counterpart of Python's .values()/.keys() bulk
   access; see spec/chax_pl_isa_v2_20_extension.json.
+  Worked examples (verified by tools/test_nxr22.py):
+  `s1 map "a" 3 set "b" 4 set mvals ret` -> [3, 4];
+  `s1 map "a" 3 set "b" 4 set mkeys ret` -> ["a", "b"]
+  (the keys come back as a TEXT list, in insertion order).
 
 ## v2.21 (Round 17)
 
@@ -213,13 +217,39 @@ CHA-X/PL の生成面。実行面は正本 CHA-X（CXB1/CXM1/CXP1＋権限境界
   possible but the sum still needed a hand-written loop (64 tokens
   vs Python's 31 for sum(d.values())); see
   spec/chax_pl_isa_v2_21_extension.json.
+  Worked examples (verified by tools/test_nxr22.py):
+  `s1 lst 1 psh 2 psh 3 psh 4 psh sum ret` -> 10;
+  `s1 map "a" 3 set "b" 4 set mvals 0 f17 fold ret` (with the
+  fn17 stdlib section linked in) -> 7; the same fold over an
+  empty list yields the init value with no callee calls.
 - Stdlib round 3 (Round 20, no new opcodes): fn19 `repeat`
   (TEXT, n) -> TEXT — n copies concatenated (`cl@repeat.2`);
   n <= 0 yields the empty text, and the result is bounded by the
   TEXT cap, so oversize repeats trap inside `cat`. fn20
   `index_of` (list, v) -> first index of v, or -1
-  (`cl@index_of.2`); int elements only — on the reference VM,
-  TEXT elements trap at `eq` (fail-closed), while nxs.mjs cannot
-  reproduce that type trap and simply never matches (the usual
-  VM/JS type-discipline asymmetry; int results agree). For TEXT
-  substring search use `find` (v2.8) instead.
+  (`cl@index_of.2`); int elements only — TEXT elements trap at
+  `eq` (fail-closed) on every runtime since Round 22 aligned
+  the JS comparison ops with the VM. For TEXT substring search
+  use `find` (v2.8) instead.
+
+## Round 22 (small details; no new opcodes)
+
+- JS comparison parity: `eq` / `lt` / `ne` / `le` in nxs.mjs
+  (and in nxfast's general loop) now trap on any non-number
+  operand — TEXT, list or map — exactly like the reference VM's
+  `_require_int`. Before this round they silently compared JS
+  objects (`===` / `<`) and returned 0/1. Numeric behavior is
+  unchanged; the int/float separation trap remains the one
+  documented JS asymmetry (JS numbers conflate the two).
+  nxfast's numeric-only loop is untouched (its values are
+  numbers by construction).
+- Stdlib round 4 (no new opcodes): fn21 `isqrt` (n) ->
+  floor(sqrt(n)) for n >= 0 (`cl@isqrt.1`); a binary search
+  using the overflow-free form mid <= n / mid; negative input
+  traps. fn22 `sign` (x) -> -1 / 0 / 1 (`cl@sign.1`).
+- Web hosts: a program trap is now answered with HTTP 400 and
+  a short sanitized reason (`bad request: ...`, trap message
+  with pc/opcode diagnostics stripped, at most 80 chars) in
+  both the demo-site Worker handler and nxweb.py; genuine host
+  internal errors remain a generic 500. Fail-closed is
+  unchanged: a trapping program still produces no page.

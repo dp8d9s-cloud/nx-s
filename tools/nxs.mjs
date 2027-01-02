@@ -437,6 +437,8 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
         stack.push(a - Math.trunc(a / b) * b);
       } else if (tok === "ne" || tok === "le") {
         const b = pop(), a = pop();
+        if (typeof a !== "number" || typeof b !== "number")
+          throw new Trap(tok + " requires int operands");
         stack.push(tok === "ne" ? (a !== b ? 1 : 0) : (a <= b ? 1 : 0));
       } else if (tok === "not") {
         stack.push(pop() === 0 ? 1 : 0);
@@ -578,6 +580,8 @@ export function runProgram(text, { cap = null, pool = [], maxSteps = 200000 } = 
         stack.push(new TextVal(out));
       } else if (tok === "eq" || tok === "lt") {
         const b = pop(), a = pop();
+        if (typeof a !== "number" || typeof b !== "number")
+          throw new Trap(tok + " requires int operands");
         stack.push(tok === "eq" ? (a === b ? 1 : 0) : (a < b ? 1 : 0));
       } else if (tok === "teq") {
         const b = pop(), a = pop();

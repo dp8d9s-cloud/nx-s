@@ -48,12 +48,15 @@ class TestSite(unittest.TestCase):
         self.assertIn("1 2 5 7 9", get("/sort")[1])
         self.assertIn("9 10 100", get("/sort", {"q": "100 9 10"})[1])
     def test_sort_invalid_token_fails_closed(self):
-        # A non-numeric token traps in `num`; the host answers a
-        # generic 500 (same behaviour as /fact?n=abc). The raw
-        # input is never echoed unescaped into a page.
+        # A non-numeric token traps in `num`; since Round 22 the
+        # host answers 400 with a short sanitized reason (no pc /
+        # opcode diagnostics, no raw input echoed). The program
+        # still produces no page (fail-closed).
         status, body, _ = get("/sort", {"q": "3 abc 1"})
-        self.assertEqual(status, 500)
+        self.assertEqual(status, 400)
+        self.assertTrue(body.startswith("bad request:"))
         self.assertNotIn("abc", body)
+        self.assertNotIn("pc=", body)
     def test_scoreboard_copy_r11(self):
         # Round 11 text absolutes (11.2 vs 12.0) were retracted in
         # Rounds 17/18; the site must cite the preserved-harness

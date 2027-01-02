@@ -5,7 +5,8 @@ AI authors should not re-derive min/max/clamp/PRNG by hand every time
 in a module and call them: cl10.2 (min), cl11.2 (max), cl12.3 (clamp),
 cl13.1 (Park-Miller next — seed must be in 1..2147483646), cl14.1
 (abs), cl15.2 (gcd), cl16.2 (pow), cl17.2 (add), cl18.2 (mul),
-cl19.2 (repeat), cl20.2 (index_of).
+cl19.2 (repeat), cl20.2 (index_of), cl21.1 (isqrt),
+cl22.1 (sign).
 """
 from nxasm import assemble_items
 
@@ -66,10 +67,10 @@ STDLIB = [
     # staples expressed in plain NX-S — no new opcodes. repeat is a
     # cat loop, so the TEXT cap (32,768 chars) bounds the result and
     # oversize repeats trap fail-closed inside TEXT_CONCAT.
-    # index_of is int-element only: on the normative VM, `eq`
-    # traps on TEXT elements (fail-closed); nxs.mjs cannot trap
-    # there and simply never matches (returns -1). Use `find`
-    # for TEXT substring search.
+    # index_of is int-element only: `eq` traps on TEXT elements
+    # (fail-closed) on every runtime since Round 22 aligned the
+    # JS comparison ops with the VM. Use `find` for TEXT
+    # substring search.
     ("fn19", ["fn19.2"] + assemble_items([  # repeat(text, n), n <= 0 -> ""
         ">9", ">8",
         '""', ">10",
@@ -86,6 +87,30 @@ STDLIB = [
         "@body", "<8", "<10", "get", "<9", "eq", "?@found",
         "<10", "1", "+", ">10", "j@loop",
         "@found", "<10", "ret",
+    ])),
+    # Round 22: numeric staples, still plain NX-S (no new opcodes).
+    # isqrt is a binary search over [lo, hi) with the overflow-free
+    # comparison mid <= n / mid; negative input traps via trp1.
+    ("fn21", ["fn21.1"] + assemble_items([  # isqrt(n) -> floor(sqrt(n))
+        ">8",
+        "<8", "0", "lt", "?@neg",
+        "0", ">9",
+        "<8", "1", "+", ">10",
+        "@loop", "<9", "1", "+", "<10", "lt", "?@body",
+        "<9", "ret",
+        "@body", "<9", "<10", "+", "2", "/", ">11",
+        "<11", "<8", "<11", "/", "le", "?@up",
+        "<11", ">10", "j@loop",
+        "@up", "<11", ">9", "j@loop",
+        "@neg", "trp1",
+    ])),
+    ("fn22", ["fn22.1"] + assemble_items([  # sign(x) -> -1 / 0 / 1
+        ">6",
+        "<6", "0", "lt", "?@neg",
+        "<6", "0", "eq", "?@zero",
+        "1", "ret",
+        "@neg", "-1", "ret",
+        "@zero", "0", "ret",
     ])),
 ]
 
@@ -105,6 +130,9 @@ STDLIB_NAMES = {
     "mul": (18, 2),
     "repeat": (19, 2),
     "index_of": (20, 2),
+    "isqrt": (21, 1),
+    "sign": (22, 1),
 }
 STDLIB_BY_ID = {fid: items for (_name, items), fid in
-                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])}
+                zip(STDLIB, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                             21, 22])}
